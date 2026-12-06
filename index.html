@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferência de Holerite – Tabela Dinâmica da Folha | Sonova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rufina:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<style>
+/* ===== Paleta Sonova OFC (moldura do app). A tabela segue o padrão limpo do Excel. ===== */
+:root{
+  --azul:#0083CA; --azulEsc:#003C64; --verdeEsc:#005A64; --azulClaro:#6EB4DC;
+  --vinho:#7D0041; --tijolo:#8C321E; --txt:#333333; --txt2:#646464;
+  --borda:#D9D9D9; --card:#CCCCCC; --verify:#FFFFCC;
+  --rh:24px; --hh:40px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--txt);font-family:'Roboto','Segoe UI',Calibri,Arial,sans-serif;font-weight:300;font-size:13px}
+h1,h2,h3{font-family:'Rufina',Georgia,serif;font-weight:700;margin:0}
+button{font-family:inherit;font-size:12px;cursor:pointer;border-radius:4px;border:1px solid transparent;padding:5px 10px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+.b-pri{background:var(--azul);color:#fff}
+.b-sec{background:var(--azulClaro);color:#fff}
+.b-ok{background:#2E7D32;color:#fff}
+.b-aux{background:#EDEDED;color:var(--txt);border-color:var(--card)}
+.b-del{background:#C62828;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+
+/* Cabeçalho do app */
+.app-top{background:var(--azul);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 16px;flex-wrap:wrap}
+.app-top h1{font-size:19px;color:#fff}
+.app-top .sub{font-size:12px;opacity:.9}
+.app-top .acoes{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.app-top .acoes button{background:#fff;color:var(--azulEsc)}
+.app-top .acoes button.b-del{background:#fff;color:#C62828}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;min-height:calc(100vh - 90px)}
+.principal{padding:10px 14px;min-width:0}
+.lateral{border-left:1px solid var(--card);width:330px;padding:10px;background:#fff;overflow:auto;max-height:calc(100vh - 60px);position:sticky;top:0}
+.lateral.fechada{width:34px;padding:10px 4px}
+.lateral.fechada .lat-corpo{display:none}
+
+/* Upload */
+.drop{border:2px dashed var(--azulClaro);border-radius:8px;padding:28px;text-align:center;color:var(--txt2);margin:10px 0}
+.drop.over{border-color:var(--azul);background:#F4FAFD}
+.drop b{color:var(--azulEsc)}
+.prog{height:8px;background:#EEF3F7;border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.prog>div{height:100%;width:0;background:var(--azul);transition:width .2s}
+.prog-txt{font-size:12px;color:var(--txt2);margin-top:4px}
+
+/* Filtros de página (estilo tabela dinâmica) */
+.filtros{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 16px;margin:6px 0 8px}
+.fl{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:6px}
+.fl label{font-weight:700;font-size:12px}
+.fl .fbtn{text-align:left;background:#fff;border:1px solid var(--borda);color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:6px}
+.fl .fbtn::after{content:'▾';color:var(--txt2)}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.resumo-f{font-size:12px;color:var(--txt2);margin:4px 0}
+.resumo-f b{color:var(--txt)}
+.cont-verify{background:var(--verify);border:1px solid #E6D27A;color:#5A4A00;font-weight:700}
+.cont-verify.ativo{outline:2px solid var(--vinho)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px}
+.chips label{display:flex;gap:4px;align-items:center;white-space:nowrap}
+details.painel{border:1px solid var(--card);border-radius:6px;margin:6px 0;padding:4px 10px;background:#fff}
+details.painel summary{cursor:pointer;font-weight:700;padding:4px 0;color:var(--azulEsc)}
+.qtab{border-collapse:collapse;font-size:12px;margin:6px 0}
+.qtab td,.qtab th{border:1px solid var(--borda);padding:3px 8px;text-align:left}
+.qtab td.n{text-align:right}
+
+/* Lista de campos */
+.campos-wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lista-campos{list-style:none;margin:4px 0;padding:0;border:1px solid var(--borda);min-height:40px;max-height:260px;overflow:auto}
+.lista-campos li{padding:4px 8px;border-bottom:1px solid #EEE;display:flex;gap:6px;align-items:center;cursor:grab;user-select:none}
+.lista-campos li.drag-sobre{border-top:2px solid var(--azul)}
+
+/* Cartão do colaborador */
+.cartao{border:1px solid var(--card);border-radius:6px;padding:8px 12px;margin:6px 0;display:none}
+.cartao h3{font-size:15px;color:var(--azulEsc);margin-bottom:6px}
+.cartao .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px;font-size:12px}
+.cartao .kv div span{color:var(--txt2);display:block;font-size:11px}
+
+/* ===== Tabela dinâmica: visual limpo de Excel ===== */
+.scroll{position:relative;overflow:auto;border:1px solid var(--borda);height:calc(100vh - 330px);min-height:380px;background:#fff}
+table.pv{border-collapse:separate;border-spacing:0;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:12.5px;font-weight:400;table-layout:fixed;width:max-content}
+table.pv th,table.pv td{border-right:1px solid var(--borda);border-bottom:1px solid var(--borda);padding:0 6px;height:var(--rh);line-height:calc(var(--rh) - 1px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff}
+table.pv thead th{position:sticky;z-index:3;font-weight:700;text-align:left;vertical-align:bottom}
+table.pv thead tr.h1 th{top:0;height:var(--hh);line-height:1.15;white-space:normal;padding:3px 6px}
+table.pv thead tr.l1 th{top:var(--hh)}
+table.pv thead tr.l2 th{top:calc(var(--hh) + var(--rh))}
+table.pv thead tr.l1 th,table.pv thead tr.l2 th{vertical-align:middle;white-space:nowrap}
+table.pv .fx{position:sticky;z-index:2}
+table.pv thead .fx{z-index:5}
+table.pv td.n,table.pv th.n{text-align:right}
+table.pv tr.tot td{font-weight:700;border-top:1px solid #7F7F7F}
+table.pv tr.sub td{font-weight:700}
+table.pv tbody tr.divisor-clas td{box-shadow:inset 0 3px 0 var(--azulEsc)}
+#btnSonova[aria-pressed=true]{background:#E8F3FA;border-color:var(--azul);color:var(--azulEsc);font-weight:700}
+@media print{
+  table.pv tbody tr.divisor-clas td{box-shadow:none;border-top:3px solid var(--azulEsc)}
+}
+table.pv td.verify{background:var(--verify)}
+table.pv td.neg{color:#C00000}
+table.pv tbody tr:hover td{background-color:#F7F7F7}
+table.pv tbody tr:hover td.verify{background-color:#FFF7AA}
+table.pv tbody tr.linha-selecionavel{cursor:pointer}
+table.pv tbody tr.selecionada td{background-color:#DCEFFA}
+table.pv tbody tr.selecionada td.verify{background-color:#FFF3AD}
+table.pv .total-rachurado{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(0,60,100,.12) 5px 6px)}
+.sel-linha{width:12px;height:12px;margin:0 5px 0 0;vertical-align:-2px;accent-color:var(--azul)}
+table.pv tfoot{position:sticky;bottom:0;z-index:3}
+table.pv tr.sub-selecao td{background-color:#E8F3FA;font-weight:700;border-top:2px solid var(--azul);color:var(--azulEsc)}
+table.pv tr.sub-selecao td.neg{color:#C00000}
+.tg{display:inline-block;width:13px;height:13px;line-height:11px;text-align:center;border:1px solid #9A9A9A;font-size:11px;margin-right:4px;cursor:pointer;background:#fff;color:#333;padding:0;border-radius:0;vertical-align:middle}
+.hf{display:flex;align-items:flex-end;justify-content:space-between;gap:4px;height:100%}
+.hf .ico{display:flex;gap:2px}
+.hf .ico button{padding:0 3px;font-size:11px;background:#fff;border:1px solid var(--borda);color:#555;line-height:14px}
+.hf .ico button.on{background:#E8F3FA;border-color:var(--azul);color:var(--azulEsc)}
+th[draggable=true]{cursor:grab}
+th.drag-sobre{box-shadow:inset 3px 0 0 var(--azul)}
+
+.ord{background:transparent;color:inherit;padding:0;border:0;text-align:inherit;font:inherit;font-weight:700;min-width:0}
+.hf>.ord{flex:1}
+.ord span{color:var(--azulEsc)}
+.ord:hover{text-decoration:underline}
+.ord:focus-visible{outline-offset:0}
+.det-scroll{overflow:auto;max-height:54vh}
+.det-scroll thead th{position:sticky;top:0;z-index:1}
+.det-colunas-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:6px 12px;padding:6px 0}
+.det-colunas-grade label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.det-colunas-grade input{accent-color:var(--azul)}
+#formSonova{width:min(560px,84vw)}
+#formSonova textarea{display:block;width:100%;min-height:105px;margin:6px 0;resize:vertical;border:1px solid var(--borda);border-radius:4px;padding:8px;font:inherit}
+#formSonova textarea:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+#sonovaErro{color:#A32020;font-size:12px;margin:5px 0}
+#sonovaErro:empty{display:none}
+.det-soma{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#E8F3FA;color:var(--azulEsc);padding:8px;margin:6px 0}
+.det-soma span{border-left:1px solid #A7C8D9;padding-left:8px}
+.tt tr[data-det-id]{cursor:pointer}
+.tt tr.selecionada td{background:#DCEFFA}
+.acoes-modelo{display:flex;gap:8px;flex-wrap:wrap}
+#formModelo input,#formCriterio input{max-width:160px}
+
+/* Popup de filtro */
+.pop{position:fixed;z-index:50;background:#fff;border:1px solid var(--card);box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:6px;width:320px;padding:8px;display:none}
+.pop input[type=search]{width:100%;padding:5px;border:1px solid var(--borda);border-radius:4px;margin-bottom:6px}
+.pop .lst{max-height:300px;overflow:auto;border:1px solid var(--borda);margin:6px 0}
+.pop .it{padding:3px 6px;display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12px}
+.pop .it:hover{background:#F1F7FB}
+.pop .it.sel{font-weight:700;color:var(--azulEsc)}
+.pop .rod{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.pop .aviso{font-size:11px;color:var(--txt2);padding:4px 6px}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:8px;max-width:min(1200px,96vw);max-height:90vh;overflow:auto;padding:0;border:1px solid var(--card)}
+.modal .mh{background:var(--azul);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+.modal .mh h2{font-size:16px;color:#fff}
+.modal .mb{padding:12px 14px}
+.tt{border-collapse:collapse;font-size:12px}
+.tt th,.tt td{border:1px solid var(--borda);padding:3px 6px;white-space:nowrap}
+.tt th{background:#E8F3FA;color:var(--azulEsc);text-align:left}
+.tt td.n{text-align:right}
+.tt td.ok{color:#2E7D32;font-weight:700}
+.tt td.err{color:#C62828;font-weight:700}
+
+/* Checklist */
+.chk-grupo{margin:8px 0 2px;font-weight:700;color:var(--azulEsc);font-size:12px}
+.chk-it{display:flex;gap:6px;align-items:flex-start;font-size:12px;padding:2px 0}
+.chk-it input{margin-top:2px}
+.chk-prog{height:6px;background:#EEF3F7;border-radius:3px;overflow:hidden;margin:4px 0}
+.chk-prog>div{height:100%;background:var(--azul)}
+.rodape{text-align:center;font-size:11px;color:var(--txt2);padding:8px;border-top:1px solid var(--card)}
+.oculto{display:none!important}
+
+@media (prefers-color-scheme: dark){ /* mantém fundo branco por padrão corporativo */ }
+
+/* ===== Impressão ===== */
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  .app-top .acoes,.drop,.barra,.lateral,.no-print,details.painel,.filtros .fbtn::after,.tg,.hf .ico,.prog,.prog-txt{display:none!important}
+  .layout{display:block}
+  .scroll{height:auto!important;overflow:visible!important;border:0}
+  table.pv{font-size:8pt;width:100%}
+  table.pv thead{display:table-header-group}
+  table.pv thead th,table.pv .fx{position:static!important}
+  table.pv tfoot{position:static;display:table-row-group}
+  .sel-linha{display:none!important}
+  table.pv .total-rachurado,table.pv tr.selecionada td,table.pv tr.sub-selecao td,table.pv td.verify{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .app-top{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="app-top">
+  <div>
+    <h1>Conferência de Holerite · Tabela Dinâmica da Folha</h1>
+    <div class="sub" id="subTitulo">Nenhuma base carregada</div>
+  </div>
+  <div class="acoes">
+    <button type="button" id="btnAbrir">📂 Importar base</button>
+    <button type="button" id="btnModelo">Baixar modelo</button>
+    <button type="button" id="btnXlsx" disabled>⬇ Exportar .xlsx</button>
+    <button type="button" id="btnCsv" disabled>⬇ Exportar .csv</button>
+    <button type="button" id="btnPrint" disabled>🖨 Imprimir</button>
+    <button type="button" id="btnTeste" disabled>✔ Teste</button>
+    <button type="button" id="btnEsquecer" class="b-del">Limpar base salva</button>
+  </div>
+</header>
+
+<div class="layout">
+<main class="principal">
+  <input type="file" id="arquivo" accept=".xlsx,.xlsb,.xlsm,.xls,.csv,.txt" class="oculto">
+  <div class="drop" id="drop">
+    <b>Arraste aqui a base de verbas</b> (.xlsx, .xlsb ou .csv com “;”) ou clique em <b>Importar base</b>.<br>
+    Aba esperada: “Relatório Valores Código de Fol”.
+    <div class="prog" id="prog"><div></div></div>
+    <div class="prog-txt" id="progTxt"></div>
+  </div>
+  <div id="seletorAba" class="painel oculto" style="margin:6px 0">
+    <b>Aba “Relatório Valores Código de Fol” não encontrada.</b> Escolha a aba:
+    <select id="selAba"></select> <button type="button" class="b-pri" id="btnAba">Ler aba</button>
+  </div>
+
+  <section id="app" class="oculto">
+    <!-- 1) Filtros de página -->
+    <div class="filtros" id="filtros"></div>
+
+    <div class="barra no-print">
+      <button type="button" class="b-aux" id="btnLimpar">Limpar filtros</button>
+      <button type="button" class="b-aux" id="btnSonova" aria-pressed="false">Verbas Sonova</button>
+      <button type="button" class="b-aux" id="btnEditarSonova" aria-label="Editar lista Verbas Sonova">Editar verbas</button>
+      <button type="button" class="b-sec" id="btnExpandir">Expandir tudo</button>
+      <button type="button" class="b-sec" id="btnRecolher">Recolher até Descrição</button>
+      <button type="button" class="cont-verify" id="btnVerify">0 verbas para verificar</button>
+      <span class="chips">
+        <label><input type="checkbox" id="optSub"> Subtotais</label>
+        <label><input type="checkbox" id="optRep"> Repetir rótulos</label>
+        <label><input type="checkbox" id="optHora"> Exibir Hora</label>
+        <label><input type="checkbox" id="optExcel"> Modo Excel</label>
+      </span>
+      <button type="button" class="b-aux" id="btnCriterio">Critérios de análise</button>
+      <button type="button" class="b-aux oculto" id="btnOrdemHierarquia">Ordem da hierarquia</button>
+      <button type="button" class="b-aux oculto" id="restTotal" data-mostrar-analise="total">Mostrar Soma de Total</button>
+      <button type="button" class="b-aux oculto" id="restCod" data-mostrar-analise="cod">Mostrar Código da análise</button>
+      <button type="button" class="b-aux oculto" id="restAtual" data-mostrar-analise="atual">Mostrar Atual</button>
+      <button type="button" class="b-aux oculto" id="btnLimparSelecao">Limpar seleção</button>
+      <span id="infoSelecao" role="status" style="font-size:11px;color:var(--azulEsc)"></span>
+      <span id="tempo" style="font-size:11px;color:var(--txt2)"></span>
+    </div>
+
+    <details class="painel no-print" id="pnlComp">
+      <summary>Competências visíveis</summary>
+      <div class="chips" id="comps" style="padding:6px 0"></div>
+    </details>
+    <details class="painel no-print">
+      <summary>Campos da Tabela Dinâmica (linhas)</summary>
+      <div class="campos-wrap" style="padding:6px 0">
+        <div><b style="font-size:12px">Campos disponíveis</b><ul class="lista-campos" id="lstDisp"></ul></div>
+        <div><b style="font-size:12px">Linhas (arraste para reordenar)</b><ul class="lista-campos" id="lstLinhas"></ul></div>
+      </div>
+    </details>
+    <details class="painel no-print" id="pnlQual">
+      <summary>Qualidade da base</summary>
+      <div id="qualidade"></div>
+    </details>
+
+    <div class="resumo-f" id="resumoF"></div>
+
+    <!-- 2) Cartão do colaborador -->
+    <div class="cartao" id="cartao"></div>
+
+    <!-- 3/4) Líquido + Tabela dinâmica + análise -->
+    <div class="scroll" id="scroll">
+      <table class="pv" id="pv"><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table>
+    </div>
+  </section>
+</main>
+
+<aside class="lateral" id="lateral">
+  <button type="button" class="b-aux" id="btnLat" title="Recolher/expandir checklist">☰</button>
+  <div class="lat-corpo">
+    <h3 style="font-size:14px;color:var(--azulEsc);margin:8px 0 2px">Checklist de Validação da Folha de Pagamento e Verbas</h3>
+    <div style="font-size:11px;color:var(--txt2)" id="chkComp"></div>
+    <div class="chk-prog"><div id="chkBar" style="width:0"></div></div>
+    <div style="font-size:12px;font-weight:700" id="chkTxt">0/29 concluídos</div>
+    <div id="chkLista"></div>
+  </div>
+</aside>
+</div>
+<div class="rodape">Anderson Souza · Conferência de Holerite – RH/DP Sonova Brasil</div>
+
+<div class="pop" id="pop"></div>
+<div class="modal-bg" id="mbg"><div class="modal" role="dialog" aria-modal="true"><div class="mh"><h2 id="mTit"></h2><button type="button" class="b-aux" id="mFechar">Fechar</button></div><div class="mb" id="mCorpo"></div></div></div>
+
+<!-- ======================================================================
+     WEB WORKER (leitura, limpeza, tipagem e codificação colunar da base)
+     ====================================================================== -->
+<script id="worker-src" type="text/plain">
+var CDN = 'https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js';
+var ABA_PADRAO = 'Relatório Valores Código de Fol';
+var WB = null, NOME_ARQ = '';
+// Campos de texto codificados por dicionário (CPF/Matrícula/Código sempre texto)
+var CAMPOS_TXT = ['Empresa','Matrícula','Nome','CPF','Data Admissão','Data Rescisão','Estabelecimento','C.R.',
+  'Código do Centro de Custo Contabilidade','Código','Descrição','Clas.-','Processo','ID Sonova','CPFTxt','Função',
+  'Situação','Matrícula2','Nome2','Clas.1','Conf','Filtro','Conta','Cessão','Expense'];
+var DATAS = {'Data Admissão':1,'Data Rescisão':1};
+var NA = {'#N/D':1,'#N/A':1,'-':1,'#REF!':1,'#VALOR!':1,'#VALUE!':1,'#NOME?':1,'#NAME?':1};
+var MESES = {JAN:1,FEV:2,FEB:2,MAR:3,ABR:4,APR:4,MAI:5,MAY:5,JUN:6,JUL:7,AGO:8,AUG:8,SET:9,SEP:9,OUT:10,OCT:10,NOV:11,DEZ:12,DEC:12};
+var MAPA_CLAS = {PGTO:'1-PGTO',DESC:'2-DESC',OUTRO:'3-OUTRO',PROV:'4-PROV',BASE:'5-BASE',ENCAR:'6-ENCAR'};
+
+function norm(s){ return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' '); }
+function p2(n){ return (n<10?'0':'')+n; }
+function serialData(n){ // serial Excel -> dd/mm/aaaa
+  if(!(n>1)) return '';
+  var d = new Date(Math.round((n-25569)*86400000));
+  return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+d.getUTCFullYear();
+}
+function dataTxt(v){
+  if(v==null) return '';
+  if(typeof v==='number') return serialData(v);
+  if(v instanceof Date) return p2(v.getDate())+'/'+p2(v.getMonth()+1)+'/'+v.getFullYear();
+  var s = String(v).trim();
+  if(!s || NA[s] || s==='00/01/1900' || s==='0') return '';
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[3]+'/'+m[2]+'/'+m[1];
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return p2(+m[1])+'/'+p2(+m[2])+'/'+m[3];
+  if(/^\d+(\.\d+)?$/.test(s)) return serialData(+s);
+  return s;
+}
+function num(v){ // número pt-BR -> Number; vazio/NA -> NaN
+  if(v==null) return NaN;
+  if(typeof v==='number') return v;
+  var s = String(v).trim();
+  if(!s || NA[s]) return NaN;
+  s = s.replace(/^R\$\s*/,'').replace(/\s/g,'');
+  var neg = /^\(.*\)$/.test(s); if(neg) s = s.slice(1,-1);
+  if(s.indexOf(',')>=0) s = s.replace(/\./g,'').replace(',','.');
+  var n = parseFloat(s);
+  if(isNaN(n)) return NaN;
+  return neg ? -n : n;
+}
+function cpfValido(c){
+  if(!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+  var s=0,i,r;
+  for(i=0;i<9;i++) s += +c[i]*(10-i); r = (s*10)%11; if(r===10) r=0; if(r!==+c[9]) return false;
+  s=0; for(i=0;i<10;i++) s += +c[i]*(11-i); r = (s*10)%11; if(r===10) r=0; return r===+c[10];
+}
+function parseCSV(txt){ // CSV ";" com aspas
+  var out=[], row=[], cel='', q=false, i, ch, n=txt.length;
+  for(i=0;i<n;i++){
+    ch = txt[i];
+    if(q){ if(ch==='"'){ if(txt[i+1]==='"'){cel+='"';i++;} else q=false; } else cel+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===';'){ row.push(cel); cel=''; }
+    else if(ch==='\n'){ row.push(cel.replace(/\r$/,'')); out.push(row); row=[]; cel=''; }
+    else cel+=ch;
+  }
+  if(cel!==''||row.length){ row.push(cel.replace(/\r$/,'')); out.push(row); }
+  return out;
+}
+
+function processar(msg, post){
+  if(msg.tipo==='ler'){
+    NOME_ARQ = msg.nome || '';
+    post({tipo:'prog', p:5, t:'Lendo arquivo…'});
+    if(/\.(csv|txt)$/i.test(NOME_ARQ)){
+      var bytes = new Uint8Array(msg.buf), txt;
+      txt = new TextDecoder('utf-8').decode(bytes);
+      if(txt.indexOf('\uFFFD')>=0) txt = new TextDecoder('windows-1252').decode(bytes); // fallback latin1
+      if(txt.charCodeAt(0)===0xFEFF) txt = txt.slice(1);
+      post({tipo:'prog', p:30, t:'Interpretando CSV…'});
+      return montar(parseCSV(txt), 'CSV', post);
+    }
+    if(typeof XLSX==='undefined') importScripts(CDN);
+    WB = XLSX.read(new Uint8Array(msg.buf), {type:'array', dense:true, cellFormula:false, cellHTML:false, cellText:false, cellStyles:false});
+    post({tipo:'prog', p:30, t:'Planilha aberta'});
+    var aba = null, i;
+    for(i=0;i<WB.SheetNames.length;i++) if(norm(WB.SheetNames[i])===norm(ABA_PADRAO)) aba = WB.SheetNames[i];
+    if(!aba && WB.SheetNames.length===1) aba = WB.SheetNames[0];
+    if(!aba){ post({tipo:'abas', lista:WB.SheetNames}); return; }
+    return lerAba(aba, post);
+  }
+  if(msg.tipo==='aba') return lerAba(msg.aba, post);
+}
+function lerAba(aba, post){
+  post({tipo:'prog', p:35, t:'Convertendo aba “'+aba+'”…'});
+  var linhas = XLSX.utils.sheet_to_json(WB.Sheets[aba], {header:1, raw:true, defval:null, blankrows:false});
+  WB = null; // libera memória
+  return montar(linhas, aba, post);
+}
+
+function montar(L, aba, post){
+  if(!L.length) throw new Error('Aba vazia.');
+  var H = L[0].map(function(h){ return h==null?'':String(h).trim(); });
+  var ix = {}, j;
+  // mapeia cabeçalho exato; fallback sem acento/caixa
+  var hn = H.map(norm);
+  function col(nome){ var k=H.indexOf(nome); if(k<0) k=hn.indexOf(norm(nome)); return k; }
+  CAMPOS_TXT.concat(['Salário','Total']).forEach(function(c){ ix[c]=col(c); });
+  var faltam = ['Empresa','Matrícula','Nome','Código','Descrição','Processo'].filter(function(c){return ix[c]<0;});
+  if(faltam.length) throw new Error('Colunas obrigatórias ausentes: '+faltam.join(', '));
+
+  // Competências dinâmicas "MMM/AA - Valor" / "MMM/AA - Hora"
+  var comps = {};
+  H.forEach(function(h,k){
+    var m = h.match(/^([A-Za-zÇç]{3})\/(\d{2})\s*-\s*(Valor|Hora)$/i);
+    if(!m) return;
+    var mes = MESES[m[1].toUpperCase()]; if(!mes) return;
+    var lab = m[1].toUpperCase()+'/'+m[2];
+    if(!comps[lab]) comps[lab] = {lab:lab, ord:(+m[2])*12+mes, v:-1, h:-1};
+    if(/valor/i.test(m[3])) comps[lab].v = k; else comps[lab].h = k;
+  });
+  var CP = Object.keys(comps).map(function(k){return comps[k];}).filter(function(c){return c.v>=0;})
+           .sort(function(a,b){return a.ord-b.ord;});
+  if(!CP.length) throw new Error('Nenhuma coluna “MMM/AA - Valor” encontrada.');
+  var nc = CP.length, N = L.length-1;
+
+  // estruturas colunares
+  var dicts = {}, maps = {}, codes = {};
+  CAMPOS_TXT.forEach(function(c){ dicts[c]=[]; maps[c]=new Map(); codes[c]=new Int32Array(N); });
+  var val = [], hora = [], temValor = new Uint8Array(nc);
+  for(j=0;j<nc;j++){ val.push(new Float64Array(N)); hora.push(new Float64Array(N)); }
+  var total = new Float64Array(N), salario = new Float64Array(N);
+  var q = {lidas:0, vazias:0, descartadas:0, na:{}, cpfInv:new Set(), matNomes:new Map(), rescAnt:new Set(),
+           derivados:{'Clas.1':0,'Filtro':0,'Total':0,'Expense':0,'Nome2':0,'Matrícula2':0}};
+  var n = 0, r, i, rec = {}, v, s;
+  function cod(c, s){ var m=maps[c], k=m.get(s); if(k===undefined){ k=dicts[c].length; dicts[c].push(s); m.set(s,k);} codes[c][n]=k; }
+
+  for(i=1;i<L.length;i++){
+    r = L[i];
+    if(!r || !r.some(function(x){ return x!=null && String(x).trim()!==''; })){ q.vazias++; continue; }
+    q.lidas++;
+    // descarta cabeçalho repetido no meio da base
+    if(String(r[ix['Clas.-']]).trim()==='Clas.' || String(r[ix['Processo']]).trim()==='Processo' ||
+       (ix['Expense']>=0 && String(r[ix['Expense']]).trim()==='Empresa') || String(r[ix['Empresa']]).trim()==='Empresa'){ q.descartadas++; continue; }
+    // textos
+    for(j=0;j<CAMPOS_TXT.length;j++){
+      var c = CAMPOS_TXT[j], k = ix[c];
+      v = k>=0 ? r[k] : null;
+      if(DATAS[c]) s = dataTxt(v);
+      else if(v==null) s = '';
+      else if(typeof v==='number'){ s = (c==='Cessão' && v>20000 && v<80000) ? serialData(v) : String(v); }
+      else if(v instanceof Date) s = dataTxt(v);
+      else { s = String(v).trim(); if(NA[s]){ q.na[c]=(q.na[c]||0)+1; s=''; } }
+      if(s && (c==='CPF' || c==='CPFTxt')){ var dg=s.replace(/\D/g,''); if(dg && dg.length<=11) s=dg.padStart(11,'0'); }
+      rec[c] = s;
+    }
+    // valores por competência (vazio soma como 0)
+    var soma = 0, somaUlt6 = 0, somaExc1 = 0;
+    for(j=0;j<nc;j++){
+      v = num(r[CP[j].v]); if(isNaN(v)) v = 0; else temValor[j] = 1;
+      val[j][n] = v;
+      var hv = CP[j].h>=0 ? num(r[CP[j].h]) : 0; hora[j][n] = isNaN(hv)?0:hv;
+      if(j>0) somaExc1 += v;
+      if(j>=nc-6) somaUlt6 += v;
+    }
+    // derivados (recalcula se vazio)
+    if(!rec['Clas.1']){ rec['Clas.1'] = MAPA_CLAS[String(rec['Clas.-']).toUpperCase()] || ''; if(rec['Clas.1']) q.derivados['Clas.1']++; }
+    if(!rec['Filtro']){ rec['Filtro'] = Math.abs(somaExc1)>1e-9 ? 'in' : 'out'; q.derivados['Filtro']++; }
+    var tv = ix['Total']>=0 ? num(r[ix['Total']]) : NaN;
+    if(isNaN(tv)){ tv = somaUlt6; q.derivados['Total']++; }
+    total[n] = tv;
+    if(!rec['Expense']){ rec['Expense'] = rec['Empresa']; q.derivados['Expense']++; }
+    if(!rec['Nome2']){ rec['Nome2'] = rec['Nome']; q.derivados['Nome2']++; }
+    if(!rec['Matrícula2']){ rec['Matrícula2'] = rec['Matrícula']; q.derivados['Matrícula2']++; }
+    var sv = ix['Salário']>=0 ? num(r[ix['Salário']]) : NaN; salario[n] = sv;
+    // qualidade
+    if(rec['CPF'] && !cpfValido(rec['CPF'])) q.cpfInv.add(rec['CPF']);
+    if(rec['Matrícula']){ var st=q.matNomes.get(rec['Matrícula']); if(!st){st=new Set();q.matNomes.set(rec['Matrícula'],st);} st.add(rec['Nome']); }
+    if(rec['Data Rescisão'] && rec['Data Admissão']){
+      var a=rec['Data Admissão'].split('/'), b=rec['Data Rescisão'].split('/');
+      if(a.length===3 && b.length===3 && (b[2]+b[1]+b[0]) < (a[2]+a[1]+a[0])) q.rescAnt.add(rec['Matrícula']+' – '+rec['Nome']);
+    }
+    for(j=0;j<CAMPOS_TXT.length;j++) cod(CAMPOS_TXT[j], rec[CAMPOS_TXT[j]]);
+    n++;
+    if(n%5000===0) post({tipo:'prog', p:40+Math.round(55*i/L.length), t:'Processando '+n.toLocaleString('pt-BR')+' linhas…'});
+  }
+  // recorta para n
+  var tr = [];
+  CAMPOS_TXT.forEach(function(c){ codes[c]=codes[c].slice(0,n); tr.push(codes[c].buffer); });
+  for(j=0;j<nc;j++){ val[j]=val[j].slice(0,n); hora[j]=hora[j].slice(0,n); tr.push(val[j].buffer, hora[j].buffer); }
+  total = total.slice(0,n); salario = salario.slice(0,n); tr.push(total.buffer, salario.buffer);
+  var multi = []; q.matNomes.forEach(function(st,m){ if(st.size>1) multi.push(m+' → '+Array.from(st).join(' | ')); });
+  var colsAus = CAMPOS_TXT.filter(function(c){return ix[c]<0;});
+  var qual = {lidas:q.lidas, vazias:q.vazias, descartadas:q.descartadas, validas:n, na:q.na,
+    cpfInv:Array.from(q.cpfInv), matMulti:multi, rescAnt:Array.from(q.rescAnt), derivados:q.derivados, colsAus:colsAus};
+  post({tipo:'prog', p:98, t:'Finalizando…'});
+  post({tipo:'ok', data:{arquivo:NOME_ARQ, aba:aba, n:n, comps:CP.map(function(c){return c.lab;}), temHora:CP.map(function(c){return c.h>=0;}), temValor:Array.from(temValor, Boolean),
+    dicts:dicts, codes:codes, val:val, hora:hora, total:total, salario:salario, qual:qual, quando:new Date().toISOString()}}, tr);
+}
+
+if(typeof WorkerGlobalScope!=='undefined' && self instanceof WorkerGlobalScope){
+  self.onmessage = function(e){
+    try{ processar(e.data, function(m,t){ self.postMessage(m, t||[]); }); }
+    catch(err){ self.postMessage({tipo:'erro', msg:String(err && err.message || err)}); }
+  };
+}
+</script>
+
+<!-- ======================================================================
+     APLICAÇÃO PRINCIPAL
+     ====================================================================== -->
+<script>
+'use strict';
+/* ---------- Constantes ---------- */
+const FILTROS_PAGINA = ['Cessão','Situação','Filtro','Expense','Matrícula2','Nome2','Estabelecimento','Função'];
+const CAMPOS_PADRAO = ['Processo','Clas.1','Conta','Código','Descrição','Empresa','Matrícula','Nome','Data Admissão','Data Rescisão'];
+const CAMPOS_DISP = ['Processo','Clas.1','Clas.-','Conta','Código','Descrição','Empresa','Matrícula','Nome','CPF','Data Admissão','Data Rescisão',
+  'Estabelecimento','C.R.','Código do Centro de Custo Contabilidade','Função','Situação','Conf','Cessão','Expense','Filtro','ID Sonova'];
+const ORDEM_PROC = ['MENSAL','RESCIS','FERIAS','RESCOM','ADIDET','DISLUC','ADIQUI','ADIPAR'];
+const CAMPOS_DATA = new Set(['Data Admissão','Data Rescisão','Cessão']);
+const FILTROS_PADRAO = {'Processo':['MENSAL'],'Clas.1':['1-PGTO','2-DESC']};
+const LARG = {'Descrição':220,'Nome':240,'Estabelecimento':240,'C.R.':200,'Função':180,'Conta':90,'Código':70,'Processo':80,'Clas.1':80,'Empresa':70,'Matrícula':80,'CPF':100,'Data Admissão':90,'Data Rescisão':90};
+const LS_ESTADO = 'pvFolha.estado.v1', LS_CHK = 'pvFolha.checklist.';
+const RH = 24;
+const CHECKLIST = [
+ ['Cadastro',['Conferir admissões lançadas corretamente (data, salário, benefícios, função)','Conferir desligamentos (data, aviso prévio, verbas rescisórias)','Validar alterações salariais, promoções e enquadramentos em CCT','Verificar adicionais: insalubridade, periculosidade, adicional noturno']],
+ ['Ponto',['Conferir integração do ponto eletrônico (horas extras, faltas, atrasos)','Validar jornadas diferenciadas (12x36, estagiários, aprendizes)']],
+ ['Proventos',['Conferir salário-base conforme contrato','Validar cálculo de horas extras (60%, 100%, feriados)','Validar importação de comissões, prêmios, PLR e variáveis','Conferir verbas eventuais (gratificações, abonos, retroativos)']],
+ ['Descontos',['Validar INSS conforme tabela e teto','Conferir cálculo do IRRF (dependentes, pensão, deduções)','Validar desconto de VT (máx. 6%)','Conferir descontos de VA/VR conforme política interna','Validar plano de saúde/odonto (coparticipações)','Conferir descontos de adiantamento salarial']],
+ ['Encargos/eSocial',['Validar FGTS (8% ou aprendiz)','Conferir contribuições sindicais/assistenciais previstas em CCT','Conferir INSS patronal, terceiros e RAT','Validar envio dos eventos ao eSocial (S-1200, S-1210, S-2299 etc.)']],
+ ['Fechamento',['Conciliar total da folha com contabilidade','Conferir headcount (ativos e desligados)','Comparar folha atual x folha anterior (detectar variações)','Recalcular manualmente alguns holerites (teste de amostragem)','Conferir natureza das rubricas no eSocial']],
+ ['Indicadores',['Analisar % de horas extras sobre a folha','Analisar % de benefícios sobre custo total','Conferir % de absenteísmo em descontos','Validar taxa de rescisões no mês']]
+];
+// Resultado esperado do teste obrigatório (seção 12) — valores no "Modo Excel"
+const TESTE = {
+  nome:'FLAVIA ANDREA MAGON MATHIAS',
+  comps:['MAR/26','JUL/26','AGO/26','SET/26','OUT/26','NOV/26'],
+  linhas:[
+   {cod:'3037',desc:'REEMBOLSO MEDICAMENTO',v:[0,100,0,0,0,100],tot:200,perc:-1,vlr:100,or:'Aumentou',type:'Verify'},
+   {cod:'832',desc:'Insuf Saldo no Mês',v:[39534.17,41814.86,41838.85,41919.24,41919.24,42298.04],tot:250966.96,perc:0.01,vlr:379,or:'Aumentou',type:'Done'},
+   {cod:'2621',desc:'Co-participação Assist. Médica',v:[279.20,288.92,23.99,80.39,0,29.59],tot:653.25,perc:-1,vlr:30,or:'Aumentou',type:'Done'},
+   {cod:'3059',desc:'Farmácia',v:[0,449.21,0,0,0,449.21],tot:1384.60,perc:-1,vlr:449,or:'Aumentou',type:'Verify'},
+   {cod:'5610',desc:'Vale Refeição',v:[0,0,0,0,0,0],tot:123.24,perc:-1,vlr:0,or:'Aumentou',type:'Done'},
+   {cod:'833',desc:'Desc. Insuf Saldo',v:[39254.97,41176.73,41814.86,41838.85,41919.24,41919.24],tot:249005.87,perc:0,vlr:0,or:'Aumentou',type:'Done'},
+   {cod:'TOTAL',desc:'Total Geral',v:[79068.34,83829.72,83677.70,83838.48,83838.48,84796.08],tot:502333.92,perc:0.01,vlr:958,or:'Aumentou',type:'Verify'}
+  ]
+};
+
+const CRITERIO_PADRAO = {valor:100, percentual:5};
+const ROTULOS_MESES = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const ordemMes = nome => {
+  const [mes, ano] = nome.split('/');
+  const alternativos = {FEB:'FEV',APR:'ABR',MAY:'MAI',AUG:'AGO',SEP:'SET',OCT:'OUT',DEC:'DEZ'};
+  return Number(ano) * 12 + ROTULOS_MESES.indexOf(alternativos[mes] || mes);
+};
+function contextoAnalise(ci){
+  const atual = ci.at(-1);
+  const mes = ordemMes(D.comps[atual]);
+  const anteriores = D.comps.map((c, i) => D.temValor[i] && mes - ordemMes(c) > 0 && mes - ordemMes(c) <= 12 ? i : -1)
+    .filter(i => i >= 0);
+  return {ci, anteriores, atual, temAtual:Boolean(D.temValor[atual])};
+}
+function mediana(valores){
+  const ordenados = valores.slice().sort((a, b) => a - b);
+  const p = Math.floor(ordenados.length / 2);
+  return ordenados.length % 2 ? ordenados[p] : (ordenados[p - 1] + ordenados[p]) / 2;
+}
+function alertaHistorico(s, contexto, criterio){
+  if(!contexto.temAtual) return {type:'Sem dados no mês', desvio:null, detalhe:'A competência atual inteira está sem valores informados.'};
+  const atual = arred(s[contexto.atual], 2);
+  const h = contexto.anteriores.map(i => arred(s[i], 2));
+  if(h.length < 6) return {type:'Hist. insuficiente', desvio:null, detalhe:`${h.length} mês(es) anteriores na base. A análise exige pelo menos seis.`};
+  const ref = mediana(h);
+  const delta = arred(atual - ref, 2);
+  const mod = Math.abs(delta);
+  const desvio = ref ? delta / Math.abs(ref) : (delta ? 'Base zero' : 0);
+  const mad = mediana(h.map(v => Math.abs(v - ref)));
+  const score = mad > 0 ? 0.6745 * delta / mad : null;
+  const fora = mad > 0 ? Math.abs(score) > 3.5 : atual < Math.min(...h) || atual > Math.max(...h);
+  const limite = Math.max(criterio.valor, Math.abs(ref) * criterio.percentual / 100);
+  const material = mod > 0 && mod + 1e-9 >= limite;
+  const type = fora ? (material ? 'Verify' : 'Abaixo do limite') : 'Done';
+  const regra = score === null ? `Faixa histórica ${fmtN(Math.min(...h))} a ${fmtN(Math.max(...h))} (MAD zero)` : `Z modificado ${fmtN(score)} (limiar ±3,50)`;
+  const detalhe = `${h.length} meses • Mediana R$ ${fmtN(ref)} • Diferença R$ ${fmtN(delta)} • Limite R$ ${fmtN(limite)} • ${regra}`;
+  return {type, desvio, detalhe};
+}
+function abrirCriterios(){
+  abrirModal('Critérios de análise', `<form id="formCriterio">
+    <p>O Desvio % compara o último mês visível com a mediana dos até 12 meses anteriores da base, inclusive competências ocultas. São necessários pelo menos seis meses com valores informados na base. O Perc% compara os dois últimos meses visíveis.</p>
+    <p>O alerta Verify exige um desvio fora do padrão e uma diferença em reais que alcance o maior dos dois limites abaixo. Usamos Z modificado (|Z| &gt; 3,5) ou a faixa histórica quando o MAD é zero.</p>
+    <div class="chips"><label>Piso em reais <input name="valor" type="number" min="0" max="100000000000" step="0.01" required value="${S.criterio.valor}"></label>
+    <label>Piso % da mediana <input name="percentual" type="number" min="0" max="10000" step="0.01" required value="${S.criterio.percentual}"></label></div>
+    <p>Os pisos iniciais de R$ 100 e 5% são ajustáveis. A NBC TA 320 (ISA 320) trata de materialidade de auditoria. O alerta serve à triagem da folha. No Modo Excel, o aplicativo usa o critério original.</p>
+    <p><a href="https://cfc.org.br/wp-content/uploads/2018/04/Publicacao_NBC_TA_AUDITORIA.pdf#page=226" target="_blank" rel="noopener">NBC TA 320</a> · <a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm" target="_blank" rel="noopener">NIST: detecção de valores atípicos</a></p>
+    <button class="b-pri" type="submit">Aplicar critérios</button>
+  </form>`);
+  $('formCriterio').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.currentTarget.elements;
+    S.criterio = {valor:f.valor.valueAsNumber, percentual:f.percentual.valueAsNumber};
+    $('mbg').style.display = 'none';
+    aplicar();
+  });
+}
+
+const VERBAS_SONOVA_PADRAO = [
+  '5762','3059','3090','3506','3560','240','620','700','4005','4002','501','502','3522','5593','5591','5590',
+  '3100','3060','4498','4497','5610','5530','5905','5901','5534','1604','2621','3053','3546','101','3772','20',
+  '912','3769','3902','9950'
+];
+const codigoVerba = codigo => codigo.replace(/^0+(?=\d+$)/, '');
+
+/* ---------- Estado ---------- */
+let D = null;          // base colunar
+let RANK = {};         // ordenação por campo (código -> posição)
+const S = { filtros:{}, campos:CAMPOS_PADRAO.slice(), compsVis:null, hora:false, sub:false, rep:false, excel:false,
+            prof:5, abertos:{}, soVerify:false, sonova:false, verbasSonova:new Set(VERBAS_SONOVA_PADRAO), detOcultas:new Set(), analiseOculta:new Set(), ordem:null, criterio:{...CRITERIO_PADRAO} };
+const SELECAO = new Map(), CLIQUES_LINHA = new Map();
+let ultimoCliqueLinha = null;
+let LINHAS = [], MASK = null, NVERIFY = 0, LIQ = null;
+const $ = id => document.getElementById(id);
+const nf2 = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Formatação ---------- */
+const z = x => (Math.abs(x) < 0.005 ? 0 : x);
+const fmtN = x => nf2.format(z(x));                                   // #.##0,00
+const fmtAcc = x => { x = z(x); return x === 0 ? '-' : (x < 0 ? '(' + nf2.format(-x) + ')' : nf2.format(x)); }; // contábil
+const arred = (x, d) => { const f = Math.pow(10, d); return Math.sign(x) * Math.round(Math.abs(x) * f + 1e-9) / f; }; // ARRED do Excel
+const rot = v => (v === '' || v == null ? '(vazio)' : v);
+
+/* ---------- Leitura (Worker com fallback) ---------- */
+let worker = null;
+function criarWorker(){
+  try{
+    const src = $('worker-src').textContent;
+    worker = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
+    worker.onmessage = e => tratarMsg(e.data);
+    worker.onerror = e => { e.preventDefault(); falha('Worker: ' + (e.message || 'erro')); };
+  }catch(err){ worker = null; }
+}
+let fallbackFn = null;
+function enviar(msg, transf){
+  if(worker){ worker.postMessage(msg, transf || []); return; }
+  // Fallback na thread principal (ex.: navegador bloqueou Worker em file://)
+  if(!fallbackFn){ fallbackFn = new Function($('worker-src').textContent + '; return processar;')(); }
+  setTimeout(() => { try{ fallbackFn(msg, m => tratarMsg(m)); }catch(err){ tratarMsg({tipo:'erro', msg:String(err.message||err)}); } }, 30);
+}
+function progresso(p, t){ $('prog').style.display='block'; $('prog').firstElementChild.style.width = p + '%'; $('progTxt').textContent = t || ''; }
+function falha(m){ progresso(0, '❌ ' + m); alert('Erro ao ler a base: ' + m); }
+function tratarMsg(m){
+  if(m.tipo === 'prog') progresso(m.p, m.t);
+  else if(m.tipo === 'erro') falha(m.msg);
+  else if(m.tipo === 'abas'){
+    progresso(30, 'Escolha a aba de origem.');
+    $('selAba').innerHTML = m.lista.map(a => `<option>${esc(a)}</option>`).join('');
+    $('seletorAba').classList.remove('oculto');
+  }
+  else if(m.tipo === 'ok'){ $('seletorAba').classList.add('oculto'); progresso(100, 'Base carregada.'); carregarBase(m.data, true); }
+}
+function lerArquivo(f){
+  if(!f) return;
+  if(!/\.(xlsx|xlsb|xlsm|xls|csv|txt)$/i.test(f.name)){ alert('Formato não suportado. Use .xlsx, .xlsb ou .csv.'); return; }
+  progresso(2, 'Abrindo ' + f.name + '…');
+  const fr = new FileReader();
+  fr.onload = () => enviar({tipo:'ler', buf:fr.result, nome:f.name}, [fr.result]);
+  fr.onerror = () => falha('não foi possível ler o arquivo');
+  fr.readAsArrayBuffer(f);
+}
+
+/* ---------- IndexedDB: guarda a última base para restaurar ao abrir ---------- */
+function idb(){ return new Promise((ok, ko) => { const r = indexedDB.open('pvFolhaDB', 1); r.onupgradeneeded = () => r.result.createObjectStore('base'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+async function salvarIDB(d){ try{ const db = await idb(); db.transaction('base','readwrite').objectStore('base').put(d, 'atual'); }catch(e){ console.warn('IndexedDB indisponível', e); } }
+async function lerIDB(){ try{ const db = await idb(); return await new Promise(ok => { const r = db.transaction('base').objectStore('base').get('atual'); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); }catch(e){ return null; } }
+async function apagarIDB(){ try{ const db = await idb(); db.transaction('base','readwrite').objectStore('base').delete('atual'); }catch(e){} }
+
+/* ---------- Carga ---------- */
+function calcRank(){
+  RANK = {};
+  for(const f of Object.keys(D.dicts)){
+    const dict = D.dicts[f], idx = dict.map((_, i) => i);
+    let chave;
+    if(f === 'Processo') chave = v => { const p = ORDEM_PROC.indexOf(v); return p >= 0 ? String(p).padStart(3,'0') : (v ? '900' + v : '999'); };
+    else if(CAMPOS_DATA.has(f)) chave = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); return m ? m[3]+m[2]+m[1] : (v ? '8' + v : '9'); };
+    else chave = v => (v === '' ? '\uffff' : v);
+    const ks = dict.map(chave);
+    idx.sort((a, b) => ks[a].localeCompare(ks[b], 'pt-BR', {numeric:true, sensitivity:'base'}));
+    const r = new Int32Array(dict.length); idx.forEach((c, p) => r[c] = p);
+    RANK[f] = r;
+  }
+}
+function compsPadrao(){ const n = D.comps.length; return n >= 6 ? [D.comps[0]].concat(D.comps.slice(n - 5)) : D.comps.slice(); }
+function carregarBase(d, nova){
+  SELECAO.clear();
+  D = d;
+  // Bases já salvas no navegador perderam a distinção entre célula vazia e zero.
+  if(!D.temValor) D.temValor = D.val.map(coluna => coluna.some(valor => valor !== 0));
+  calcRank();
+  if(nova) salvarIDB(d);
+  restaurarEstado();
+  $('subTitulo').textContent = `${D.arquivo} · aba “${D.aba}” · ${D.n.toLocaleString('pt-BR')} linhas válidas · competências ${D.comps[0]}–${D.comps[D.comps.length-1]}`;
+  $('drop').style.padding = '8px'; $('app').classList.remove('oculto');
+  ['btnXlsx','btnCsv','btnPrint','btnTeste'].forEach(b => $(b).disabled = false);
+  montarQualidade(); montarComps(); montarFiltros(); montarCampos(); montarChecklist();
+  aplicar();
+}
+
+/* ---------- Estado: localStorage + URL (hash) ---------- */
+function serializar(){
+  const f = {}; for(const [k, s] of Object.entries(S.filtros)) f[k] = Array.from(s);
+  return {f, c:S.campos, v:S.compsVis, h:S.hora, s:S.sub, r:S.rep, x:S.excel, p:S.prof, oc:[...S.analiseOculta], ord:S.ordem, mat:S.criterio, son:S.sonova, vs:[...S.verbasSonova], dc:[...S.detOcultas]};
+}
+function persistir(){
+  const o = serializar();
+  try{ localStorage.setItem(LS_ESTADO, JSON.stringify(o)); }catch(e){}
+  const h = '#v=' + encodeURIComponent(JSON.stringify(o));
+  if(h.length < 6000) history.replaceState(null, '', h); else history.replaceState(null, '', '#');
+}
+function restaurarEstado(){
+  let o = null;
+  try{ if(location.hash.startsWith('#v=')) o = JSON.parse(decodeURIComponent(location.hash.slice(3))); }catch(e){}
+  if(!o){ try{ o = JSON.parse(localStorage.getItem(LS_ESTADO) || 'null'); }catch(e){} }
+  S.filtros = {}; S.abertos = {}; S.sonova = o?.son === true;
+  S.verbasSonova = normalizarVerbas(o?.vs) || new Set(VERBAS_SONOVA_PADRAO);
+  S.detOcultas = new Set(Array.isArray(o?.dc) ? o.dc.filter(c => typeof c === 'string') : []);
+  const fil = o && o.f ? o.f : FILTROS_PADRAO;
+  for(const [k, arr] of Object.entries(fil)) if(D.dicts[k]) S.filtros[k] = new Set(arr);
+  S.campos = (o && Array.isArray(o.c) ? o.c : CAMPOS_PADRAO).filter(c => D.dicts[c]);
+  if(!S.campos.length) S.campos = CAMPOS_PADRAO.slice();
+  S.compsVis = (o && Array.isArray(o.v) ? o.v.filter(c => D.comps.includes(c)) : null);
+  if(!S.compsVis || !S.compsVis.length) S.compsVis = compsPadrao();
+  S.hora = !!(o && o.h); S.sub = !!(o && o.s); S.rep = !!(o && o.r); S.excel = !!(o && o.x);
+  S.analiseOculta = new Set(o && Array.isArray(o.oc) ? o.oc.filter(k => ['cod','atual','total'].includes(k)) : []);
+  S.ordem = o?.ord && typeof o.ord.chave === 'string' && [1,-1].includes(o.ord.dir) ? o.ord : null;
+  const regra = o?.mat;
+  S.criterio = regra && Number.isFinite(regra.valor) && regra.valor >= 0 && Number.isFinite(regra.percentual) && regra.percentual >= 0
+    ? regra : {...CRITERIO_PADRAO};
+  S.prof = o && o.p ? o.p : profDescricao();
+  $('optSub').checked = S.sub; $('optRep').checked = S.rep; $('optHora').checked = S.hora; $('optExcel').checked = S.excel;
+}
+const profDescricao = () => { const i = S.campos.indexOf('Descrição'); return i >= 0 ? i + 1 : Math.min(5, S.campos.length); };
+
+/* ---------- Filtragem (máscara por índices de dicionário) ---------- */
+function calcMask(excluir){
+  const n = D.n, m = new Uint8Array(n), at = [];
+  for(const [f, set] of Object.entries(S.filtros)){
+    if(excluir && excluir.includes(f)) continue;
+    const dict = D.dicts[f]; if(!dict) continue;
+    const ok = new Uint8Array(dict.length); for(let i = 0; i < dict.length; i++) if(set.has(dict[i])) ok[i] = 1;
+    at.push(D.codes[f], ok);
+  }
+  if(S.sonova && !excluir?.includes('Código')){
+    const permitidos = Uint8Array.from(D.dicts.Código, codigo => S.verbasSonova.has(codigoVerba(codigo)) ? 1 : 0);
+    at.push(D.codes.Código, permitidos);
+  }
+  const na = at.length;
+  outer: for(let i = 0; i < n; i++){
+    for(let a = 0; a < na; a += 2) if(!at[a + 1][at[a][i]]) continue outer;
+    m[i] = 1;
+  }
+  return m;
+}
+
+/* ---------- Agregação hierárquica ---------- */
+function compIdx(){ return S.compsVis.map(c => D.comps.indexOf(c)).filter(i => i >= 0).sort((a, b) => a - b); }
+// profundidade necessária: nível padrão + nós abertos manualmente (evita montar níveis que não serão exibidos)
+function profNecessaria(){
+  let p = S.prof;
+  for(const [k, v] of Object.entries(S.abertos)) if(v){ const lvl = k.split('\u0001').length - 2; p = Math.max(p, lvl + 2); }
+  return Math.min(S.campos.length, Math.max(1, p));
+}
+function construirArvore(mask){
+  const L = profNecessaria(), nc = D.comps.length, W = nc * 2 + 1;
+  const raiz = {lvl:-1, k:-1, kids:new Map(), s:new Float64Array(W)};
+  const cols = S.campos.map(f => D.codes[f]);
+  const vec = new Float64Array(W), val = D.val, hora = D.hora, tot = D.total;
+  for(let i = 0; i < D.n; i++){
+    if(!mask[i]) continue;
+    for(let c = 0; c < nc; c++){ vec[c] = val[c][i]; vec[nc + c] = hora[c][i]; }
+    vec[2 * nc] = tot[i];
+    let no = raiz; for(let w = 0; w < W; w++) no.s[w] += vec[w];
+    for(let l = 0; l < L; l++){
+      const k = cols[l][i];
+      let ch = no.kids.get(k);
+      if(!ch){ ch = {lvl:l, k, kids:new Map(), s:new Float64Array(W)}; no.kids.set(k, ch); }
+      const s = ch.s; for(let w = 0; w < W; w++) s[w] += vec[w];
+      no = ch;
+    }
+  }
+  return raiz;
+}
+function estaAberto(key, lvl){ const v = S.abertos[key]; return v !== undefined ? v : lvl < S.prof - 1; }
+function achatar(raiz){
+  const out = [], L = S.campos.length;
+  (function walk(no, path, keys){
+    const f = S.campos[no.lvl + 1], rk = RANK[f];
+    const kids = Array.from(no.kids.values()).sort((a, b) => rk[a.k] - rk[b.k]);
+    for(const ch of kids){
+      const key = (keys.length ? keys[keys.length - 1] : '') + '\u0001' + ch.k;
+      const p = path.concat(ch), ks = keys.concat(key);
+      if(ch.kids.size > 0 && ch.lvl < L - 1 && estaAberto(key, ch.lvl)){
+        walk(ch, p, ks);
+        if(S.sub) out.push({tipo:'sub', node:ch, path:p, keys:ks});
+      } else out.push({tipo:'linha', node:ch, path:p, keys:ks});
+    }
+  })(raiz, [], []);
+  out.push({tipo:'total', node:raiz, path:[], keys:[]});
+  return out;
+}
+
+/* ---------- Análise de variação (por linha) ---------- */
+function analisar(s, contexto){
+  const vals = contexto.ci.map(c => s[c]);
+  const n = vals.length;
+  const atual = n ? vals[n - 1] : 0, ant = n > 1 ? vals[n - 2] : 0;
+  const hist = vals.slice(Math.max(0, n - 6), n - 1);
+  let perc;
+  if(Math.abs(ant) < 1e-9) perc = S.excel ? -1 : (Math.abs(atual) < 1e-9 ? 'Sem variação' : 'Novo');
+  else perc = arred(atual / ant - 1, 2);
+  const vlr = arred(atual - ant, 0);
+  const or = vlr < 0 ? 'Reduziu' : (vlr > 0 ? 'Aumentou' : (S.excel ? 'Aumentou' : 'Sem variação'));
+  if(!S.excel){
+    if(n < 2){ perc = null; }
+    return {atual, perc, vlr:n < 2 ? null : vlr, or:n < 2 ? '' : or, ...alertaHistorico(s, contexto, S.criterio)};
+  }
+  let type = 'Done';
+  if(hist.length){
+    const media = hist.reduce((a, b) => a + b, 0) / hist.length;
+    const dp = Math.sqrt(hist.reduce((a, b) => a + (b - media) * (b - media), 0) / hist.length); // DESVPAD.P
+    if(Math.abs(atual - media) - dp > 1e-7) type = 'Verify';
+  }
+  return {atual, perc, vlr, or, type, desvio:null, detalhe:'Modo Excel: análise original com média e desvio-padrão populacional.'};
+}
+function codigoDaLinha(r){
+  const i = S.campos.indexOf('Código');
+  if(i < 0 || r.path.length <= i) return '';
+  return D.dicts['Código'][r.path[i].k];
+}
+
+/* ---------- Líquido ---------- */
+function calcLiquido(mask){
+  const ci = compIdx(), nc = D.comps.length;
+  const liq = new Float64Array(nc), v9950 = new Float64Array(nc);
+  const c1 = D.codes['Clas.1'], d1 = D.dicts['Clas.1'];
+  const kP = d1.indexOf('1-PGTO'), kD = d1.indexOf('2-DESC');
+  // 9950: respeita filtros de página e Processo; ignora filtros de Clas.1/Código/Descrição (a verba costuma ser "OUTRO")
+  const m2 = calcMask(['Clas.1','Clas.-','Código','Descrição']);
+  const k9950 = D.dicts['Código'].indexOf('9950'), cc = D.codes['Código'];
+  for(let i = 0; i < D.n; i++){
+    if(mask[i]){ const k = c1[i]; if(k === kP || k === kD){ const sg = k === kP ? 1 : -1; for(const c of ci) liq[c] += sg * D.val[c][i]; } }
+    if(k9950 >= 0 && m2[i] && cc[i] === k9950) for(const c of ci) v9950[c] += D.val[c][i];
+  }
+  const s9950 = new Float64Array(nc); for(const c of ci) s9950[c] = liq[c] - v9950[c];
+  return {liq, s9950};
+}
+
+function chaveColuna(c){
+  return c.t === 'campo' ? 'campo:' + c.f : c.t === 'an' ? 'an:' + c.k
+    : c.t === 'total' ? 'total' : c.t + ':' + D.comps[c.c];
+}
+function legendaColuna(c){
+  if(c.t === 'campo') return c.f;
+  if(c.t === 'total') return 'Soma de Total';
+  if(c.t === 'an') return c.nome;
+  return `Soma de ${D.comps[c.c]} - ${c.t === 'hora' ? 'Hora' : 'Valor'}`;
+}
+function valorOrdem(r, c){
+  if(c.t === 'campo'){
+    const nd = r.path[c.l];
+    if(!nd) return null;
+    if(CAMPOS_DATA.has(c.f)) return D.dicts[c.f][nd.k] ? RANK[c.f][nd.k] : null;
+    return D.dicts[c.f][nd.k];
+  }
+  if(c.t === 'an') return c.k === 'cod' ? codigoDaLinha(r) : r.an[c.k];
+  const nc = D.comps.length;
+  return r.node.s[c.t === 'total' ? 2 * nc : c.t === 'hora' ? nc + c.c : c.c];
+}
+function ordenarLinhas(linhas, coluna){
+  const dados = [], totais = [];
+  for(const r of linhas){
+    if(r.tipo === 'linha') dados.push({r, v:valorOrdem(r, coluna)});
+    else totais.push(r);
+  }
+  dados.sort((a,b) => {
+    const vazioA = a.v == null || a.v === '', vazioB = b.v == null || b.v === '';
+    if(vazioA || vazioB) return Number(vazioA) - Number(vazioB);
+    return S.ordem.dir * comparar(a.v, b.v);
+  });
+  return dados.map(x => x.r).concat(totais);
+}
+
+/* ---------- Aplicar (pipeline) ---------- */
+function aplicar(){
+  cancelarCliquesLinha();
+  const t0 = performance.now();
+  MASK = calcMask();
+  const arv = construirArvore(MASK);
+  definirColunas();
+  const coluna = COLS.find(c => chaveColuna(c) === S.ordem?.chave);
+  if(!coluna) S.ordem = null;
+  const contexto = contextoAnalise(compIdx());
+  let linhas = achatar(arv);
+  NVERIFY = 0;
+  for(const r of linhas){ r.an = analisar(r.node.s, contexto); if(r.tipo === 'linha' && r.an.type === 'Verify') NVERIFY++; }
+  if(S.soVerify) linhas = linhas.filter(r => r.tipo === 'total' || r.an.type === 'Verify');
+  LINHAS = coluna ? ordenarLinhas(linhas, coluna) : linhas;
+  const removidas = sincronizarSelecao();
+  LIQ = calcLiquido(MASK);
+  let nm = 0; for(let i = 0; i < D.n; i++) nm += MASK[i];
+  $('tempo').textContent = `${nm.toLocaleString('pt-BR')} registros · ${LINHAS.length.toLocaleString('pt-BR')} linhas · ${Math.round(performance.now() - t0)} ms`;
+  $('btnVerify').textContent = `${NVERIFY} verba${NVERIFY === 1 ? '' : 's'} para verificar` + (S.soVerify ? ' (filtrado ✕)' : '');
+  $('btnVerify').classList.toggle('ativo', S.soVerify);
+  $('btnSonova').setAttribute('aria-pressed', String(S.sonova));
+  $('btnSonova').title = 'Filtrar ' + S.verbasSonova.size + ' códigos da lista Verbas Sonova';
+  atualizarBotoesFiltro(); resumoFiltros(); cartao(); renderCabecalho(); $('scroll').scrollTop = Math.min($('scroll').scrollTop, LINHAS.length * RH); renderCorpo(); renderSubtotalSelecao(removidas); persistir(); atualizarChecklistComp();
+}
+
+/* ---------- Render: cabeçalho, líquido ---------- */
+let COLS = [];  // definição das colunas visíveis
+function definirColunas(){
+  COLS = []; let left = 0;
+  S.campos.forEach((f, l) => { const w = (LARG[f] || 120) + (l === 0 ? 18 : 0); COLS.push({t:'campo', f, l, w, left}); left += w; });
+  for(const c of compIdx()){
+    if(S.hora) COLS.push({t:'hora', c, w:90});
+    COLS.push({t:'valor', c, w:105});
+  }
+  if(!S.analiseOculta.has('total')) COLS.push({t:'total', w:126});
+  for(const [k, nome, w] of [['cod','Código',76],['atual','Atual',105],['perc','Perc%',84],['desvio','Desvio %',96],['vlr','Vlr',95],['or','Or',95],['type','Type',125]]){
+    if(!S.analiseOculta.has(k) && (k !== 'desvio' || !S.excel)) COLS.push({t:'an', k, nome, w});
+  }
+}
+function renderCabecalho(){
+  definirColunas();
+  $('restCod').classList.toggle('oculto', !S.analiseOculta.has('cod'));
+  $('restAtual').classList.toggle('oculto', !S.analiseOculta.has('atual'));
+  $('restTotal').classList.toggle('oculto', !S.analiseOculta.has('total'));
+  $('btnOrdemHierarquia').classList.toggle('oculto', !S.ordem);
+  $('cg').innerHTML = COLS.map(c => `<col style="width:${c.w}px">`).join('');
+  const nCampos = S.campos.length;
+  let h1 = '<tr class="h1">';
+  for(const c of COLS){
+    const chave = chaveColuna(c), ativa = chave === S.ordem?.chave, dir = S.ordem?.dir;
+    const botao = botaoOrdem(legendaColuna(c), 'data-ord-pv', chave, ativa, dir);
+    const aria = ariaOrdem(ativa, dir);
+    if(c.t === 'campo'){
+      const on = S.filtros[c.f] ? ' on' : '';
+      h1 += `<th${aria} class="fx" style="left:${c.left}px" draggable="true" data-campo="${esc(c.f)}"><div class="hf">${botao}<span class="ico"><button type="button" class="${on}" data-funil="${esc(c.f)}" title="Filtrar ${esc(c.f)}">⏷</button><button type="button" data-rem="${esc(c.f)}" title="Remover da hierarquia">✕</button></span></div></th>`;
+      continue;
+    }
+    const classe = c.t === 'total' ? 'n total-rachurado' : ['cod','or','type'].includes(c.k) ? '' : 'n';
+    const ocultavel = c.t === 'total' ? 'total' : ['cod','atual'].includes(c.k) ? c.k : '';
+    const nome = c.k === 'cod' ? 'Código da análise' : legendaColuna(c);
+    const x = ocultavel ? `<span class="ico"><button type="button" data-ocultar-analise="${ocultavel}" title="Ocultar ${nome}" aria-label="Ocultar ${nome}">✕</button></span>` : '';
+    h1 += `<th${aria} class="${classe}"><div class="hf">${botao}${x}</div></th>`;
+  }
+  h1 += '</tr>';
+  const linhaLiq = (cls, nome, arr) => {
+    let s = `<tr class="${cls}"><th class="fx" style="left:0" colspan="${nCampos}">${nome}</th>`;
+    for(const c of COLS){
+      if(c.t === 'campo') continue;
+      if(c.t === 'valor') s += `<th class="n">${fmtAcc(arr[c.c])}</th>`;
+      else s += c.t === 'total' ? '<th class="total-rachurado"></th>' : '<th></th>';
+    }
+    return s + '</tr>';
+  };
+  $('th').innerHTML = h1 + linhaLiq('l1', 'Líquido', LIQ.liq) + linhaLiq('l2', 'Líquido s/ 9950', LIQ.s9950);
+  $('pv').style.removeProperty('--hh');
+  $('pv').style.setProperty('--hh', $('th').rows[0].getBoundingClientRect().height + 'px');
+
+}
+
+/* ---------- Render: corpo virtualizado ---------- */
+let modoImpressao = false;
+function htmlLinha(r, i){
+  const prev = i > 0 ? LINHAS[i - 1] : null;
+  const L = S.campos.length;
+  const selecionavel = r.tipo === 'linha';
+  const marcada = selecionavel && SELECAO.has(chaveLinha(r));
+  const cls = r.tipo === 'total' ? 'tot' : r.tipo === 'sub' ? 'sub' : 'linha-selecionavel' + (marcada ? ' selecionada' : '');
+  const nivelClas = S.campos.indexOf('Clas.1');
+  const tipo = r.path[nivelClas]?.k;
+  const divisor = selecionavel && prev && tipo !== undefined && tipo !== prev.path[nivelClas]?.k;
+  let s = `<tr class="${cls}${divisor ? ' divisor-clas' : ''}" data-i="${i}">`;
+  for(const c of COLS){
+    if(c.t === 'campo'){
+      const l = c.l; let txt = '';
+      if(r.tipo === 'total'){ txt = l === 0 ? 'Total Geral' : ''; }
+      else if(r.tipo === 'sub'){
+        if(l === r.node.lvl) txt = 'Total ' + esc(rot(D.dicts[S.campos[l]][r.node.k]));
+        else if(S.ordem && l < r.path.length) txt = esc(rot(D.dicts[S.campos[l]][r.path[l].k]));
+      }
+      else if(l < r.path.length){
+        const nd = r.path[l];
+        const mostra = S.rep || !prev || prev.tipo === 'total' || prev.path[l] !== nd;
+        if(mostra){
+          let tg = '';
+          if(l < L - 1){ const aberto = l < r.path.length - 1; tg = `<button type="button" class="tg" data-key="${r.keys[l]}" data-ab="${aberto ? 1 : 0}" aria-label="${aberto ? 'Recolher' : 'Expandir'}">${aberto ? '−' : '+'}</button>`; }
+          txt = tg + esc(rot(D.dicts[S.campos[l]][nd.k]));
+        }
+      }
+      const n = CAMPOS_DATA.has(S.campos[l]) ? ' n' : '';
+      const selecao = l === 0 && selecionavel && !modoImpressao
+        ? `<input type="checkbox" class="sel-linha" aria-label="Selecionar linha" ${marcada ? 'checked' : ''}>` : '';
+      s += `<td class="fx${n}" style="left:${c.left}px">${selecao}${txt}</td>`;
+    } else if(c.t === 'hora') s += `<td class="n">${fmtN(r.node.s[D.comps.length + c.c])}</td>`;
+    else if(c.t === 'valor') s += `<td class="n">${fmtN(r.node.s[c.c])}</td>`;
+    else if(c.t === 'total') s += `<td class="n total-rachurado">${fmtN(r.node.s[2 * D.comps.length])}</td>`;
+    else {
+      const a = r.an;
+      if(c.k === 'cod') s += `<td>${r.tipo === 'linha' ? esc(codigoDaLinha(r)) : ''}</td>`;
+      else if(c.k === 'atual') s += `<td class="n">${fmtN(a.atual)}</td>`;
+      else if(c.k === 'perc' || c.k === 'desvio'){
+        const v = a[c.k];
+        s += `<td class="n" ${c.k === 'desvio' ? `title="${esc(a.detalhe)}"` : ''}>${typeof v === 'number' ? fmtN(v * 100) + '%' : v ?? '—'}</td>`;
+      }
+      else if(c.k === 'vlr') s += `<td class="n${a.vlr < 0 ? ' neg' : ''}">${a.vlr === null ? '—' : fmtN(a.vlr)}</td>`;
+      else if(c.k === 'or') s += `<td>${a.or}</td>`;
+      else s += `<td class="${a.type === 'Verify' ? 'verify' : ''}" title="${esc(a.detalhe)}">${a.type}</td>`;
+    }
+  }
+  return s + '</tr>';
+}
+function renderCorpo(){
+  const sc = $('scroll'), total = LINHAS.length, cs = COLS.length;
+  const headH = $('th').offsetHeight || 90;
+  let i0 = 0, i1 = total;
+  if(!modoImpressao && total > 200){
+    const top = Math.max(0, sc.scrollTop - headH);
+    i0 = Math.max(0, Math.floor(top / RH) - 15);
+    i1 = Math.min(total, Math.ceil((top + sc.clientHeight) / RH) + 15);
+  }
+  let h = i0 > 0 ? `<tr style="height:${i0 * RH}px"><td colspan="${cs}" style="padding:0;border:0"></td></tr>` : '';
+  for(let i = i0; i < i1; i++) h += htmlLinha(LINHAS[i], i);
+  if(i1 < total) h += `<tr style="height:${(total - i1) * RH}px"><td colspan="${cs}" style="padding:0;border:0"></td></tr>`;
+  $('tb').innerHTML = h;
+}
+let rafScroll = 0;
+function onScroll(){ if(rafScroll) return; rafScroll = requestAnimationFrame(() => { rafScroll = 0; renderCorpo(); }); }
+
+/* ---------- Seleção cumulativa de linhas de dados ---------- */
+const chaveLinha = r => r.keys[r.keys.length - 1];
+
+function cancelarCliquesLinha(){
+  for(const timer of CLIQUES_LINHA.values()) clearTimeout(timer);
+  CLIQUES_LINHA.clear();
+  ultimoCliqueLinha = null;
+}
+function sincronizarSelecao(){
+  if(!SELECAO.size) return 0;
+  const anteriores = SELECAO.size;
+  const novas = LINHAS.filter(r => r.tipo === 'linha' && SELECAO.has(chaveLinha(r)));
+  SELECAO.clear();
+  for(const r of novas) SELECAO.set(chaveLinha(r), r);
+  return anteriores - SELECAO.size;
+}
+function rotuloSubtotalSelecao(){
+  return `Subtotal da seleção (${SELECAO.size.toLocaleString('pt-BR')})`;
+}
+function valoresSelecao(){
+  const nc = D.comps.length;
+  return COLS.map((c, j) => {
+    if(c.t === 'campo') return j === 0 ? rotuloSubtotalSelecao() : null;
+    const index = c.t === 'valor' ? c.c : c.t === 'hora' ? nc + c.c : c.t === 'total' ? 2 * nc : null;
+    if(index === null && c.k !== 'atual' && c.k !== 'vlr') return null;
+    let centavos = 0, temValor = false;
+    for(const r of SELECAO.values()){
+      const valor = index === null ? r.an[c.k] : r.node.s[index];
+      if(valor === null) continue;
+      centavos += Math.round(arred(valor, 2) * 100);
+      temValor = true;
+    }
+    return temValor ? centavos / 100 : null;
+  });
+}
+function renderSubtotalSelecao(removidas = 0){
+  const n = SELECAO.size;
+  $('btnLimparSelecao').classList.toggle('oculto', !n);
+  const aviso = removidas ? `${removidas} ${removidas === 1 ? 'linha saiu' : 'linhas saíram'} da visão.` : '';
+  $('infoSelecao').textContent = [n ? `${n.toLocaleString('pt-BR')} ${n === 1 ? 'linha selecionada' : 'linhas selecionadas'}` : '', aviso].filter(Boolean).join(' · ');
+  if(!n){ $('tf').innerHTML = ''; return; }
+  const nCampos = S.campos.length;
+  const celulas = valoresSelecao().slice(nCampos).map((v, i) => {
+    const c = COLS[nCampos + i];
+    const cls = c.t === 'total' ? 'n total-rachurado' : c.k === 'vlr' && v < 0 ? 'n neg' : 'n';
+    return `<td class="${cls}">${v === null ? '' : fmtN(v)}</td>`;
+  }).join('');
+  $('tf').innerHTML = `<tr class="sub-selecao"><td class="fx" style="left:0" colspan="${nCampos}">${rotuloSubtotalSelecao()}</td>${celulas}</tr>`;
+}
+function alternarSelecao(r, tr, marcar = !SELECAO.has(chaveLinha(r))){
+  const chave = chaveLinha(r);
+  if(marcar) SELECAO.set(chave, r);
+  else SELECAO.delete(chave);
+  if(tr){
+    tr.classList.toggle('selecionada', marcar);
+    const checkbox = tr.querySelector('.sel-linha');
+    if(checkbox) checkbox.checked = marcar;
+  }
+  renderSubtotalSelecao();
+}
+function exibirColunaAnalise(chave, mostrar){
+  if(mostrar) S.analiseOculta.delete(chave);
+  else S.analiseOculta.add(chave);
+  aplicar();
+}
+
+/* ---------- Filtros de página ---------- */
+function textoFiltro(f){
+  const s = S.filtros[f];
+  if(!s) return '(Tudo)';
+  if(s.size === 0) return '(nenhum)';
+  if(s.size === 1) return rot(Array.from(s)[0]);
+  return '(Vários itens)';
+}
+function montarFiltros(){
+  $('filtros').innerHTML = FILTROS_PAGINA.filter(f => D.dicts[f]).map(f =>
+    `<div class="fl"><label for="fb_${esc(f)}">${esc(f)}</label><button type="button" class="fbtn" id="fb_${esc(f)}" data-filtro="${esc(f)}">(Tudo)</button></div>`).join('');
+}
+function atualizarBotoesFiltro(){ for(const f of FILTROS_PAGINA){ const b = document.getElementById('fb_' + f); if(b){ b.textContent = textoFiltro(f); b.title = b.textContent; } } }
+function resumoFiltros(){
+  const at = Object.entries(S.filtros).map(([f, s]) => {
+    const a = Array.from(s); return `<b>${esc(f)}</b>: ${esc(a.slice(0, 4).map(rot).join(', '))}${a.length > 4 ? ` (+${a.length - 4})` : ''}`;
+  });
+  if(S.sonova) at.push(`<b>Verbas Sonova</b> (${S.verbasSonova.size} ${S.verbasSonova.size === 1 ? 'código' : 'códigos'})`);
+  $('resumoF').innerHTML = at.length ? 'Filtros ativos → ' + at.join(' · ') : 'Sem filtros ativos.';
+}
+function setFiltro(c, set, semSync){
+  if(set) S.filtros[c] = set; else delete S.filtros[c];
+  // sincroniza Nome2 <-> Matrícula2
+  if(!semSync && (c === 'Nome2' || c === 'Matrícula2')){
+    const o = c === 'Nome2' ? 'Matrícula2' : 'Nome2';
+    if(!set) delete S.filtros[o];
+    else if(D.dicts[o]){
+      const dc = D.dicts[c], ok = new Uint8Array(dc.length); for(let i = 0; i < dc.length; i++) if(set.has(dc[i])) ok[i] = 1;
+      const cc = D.codes[c], co = D.codes[o], dO = D.dicts[o], s2 = new Set();
+      for(let i = 0; i < D.n; i++) if(ok[cc[i]]) s2.add(dO[co[i]]);
+      S.filtros[o] = s2;
+    }
+  }
+  aplicar();
+}
+
+/* ---------- Lista editável de verbas Sonova ---------- */
+function normalizarVerbas(entradas){
+  if(!Array.isArray(entradas) || entradas.some(v => typeof v !== 'string')) return null;
+  const codigos = entradas.map(v => v.trim()).filter(Boolean);
+  if(!codigos.length || codigos.some(v => /[\s,;]/.test(v))) return null;
+  return new Set(codigos.map(codigoVerba));
+}
+function editarVerbasSonova(){
+  abrirModal('Editar lista Verbas Sonova', `<form id="formSonova">
+    <label for="listaSonova">Códigos separados por vírgulas</label>
+    <textarea id="listaSonova" spellcheck="false" aria-describedby="sonovaErro">${esc([...S.verbasSonova].join(', '))}</textarea>
+    <p id="sonovaErro" role="alert"></p>
+    <div class="barra">
+      <button type="submit" class="b-pri">Salvar lista</button>
+      <button type="button" class="b-aux" id="restaurarVerbasSonova">Restaurar lista padrão</button>
+    </div></form>`);
+  const campo = $('listaSonova');
+  campo.focus();
+  campo.addEventListener('input', () => {
+    campo.removeAttribute('aria-invalid');
+    $('sonovaErro').textContent = '';
+  });
+  $('restaurarVerbasSonova').addEventListener('click', () => {
+    campo.value = VERBAS_SONOVA_PADRAO.join(', ');
+    campo.dispatchEvent(new Event('input'));
+    campo.focus();
+  });
+  $('formSonova').addEventListener('submit', e => {
+    e.preventDefault();
+    const verbas = normalizarVerbas(campo.value.split(','));
+    if(!verbas){
+      campo.setAttribute('aria-invalid', 'true');
+      $('sonovaErro').textContent = 'Informe pelo menos um código. Use vírgulas para separar os códigos.';
+      campo.focus();
+      return;
+    }
+    S.verbasSonova = verbas;
+    $('mbg').style.display = 'none';
+    aplicar();
+    $('btnEditarSonova').focus({preventScroll:true});
+  });
+}
+
+/* ---------- Popup de filtro (busca, (Tudo), vários itens, (vazio)) ---------- */
+let POP = null;
+function abrirFiltro(campo, anc){
+  const dict = D.dicts[campo]; if(!dict) return;
+  const rk = RANK[campo];
+  const ordem = dict.map((_, i) => i).sort((a, b) => rk[a] - rk[b]);
+  const atual = S.filtros[campo];
+  POP = {campo, ordem, multi: !!(atual && atual.size > 1), tmp: atual ? new Set(atual) : null, busca:''};
+  const p = $('pop');
+  p.innerHTML = `<input type="search" placeholder="Pesquisar ${esc(campo)}…" id="popBusca" aria-label="Pesquisar">
+    <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="popMulti" ${POP.multi ? 'checked' : ''}> Selecionar vários itens</label>
+    <div class="lst" id="popLst" role="listbox"></div>
+    <div class="rod"><span style="font-size:11px;color:var(--txt2)" id="popCont"></span><span><button type="button" class="b-aux" id="popCanc">Cancelar</button> <button type="button" class="b-pri" id="popOk">OK</button></span></div>`;
+  const r = anc.getBoundingClientRect();
+  p.style.display = 'block';
+  p.style.left = Math.max(4, Math.min(r.left, innerWidth - 330)) + 'px';
+  p.style.top = Math.min(r.bottom + 2, innerHeight - 420) + 'px';
+  renderPop();
+  $('popBusca').focus();
+  $('popBusca').addEventListener('input', e => { POP.busca = e.target.value; renderPop(); });
+  $('popMulti').addEventListener('change', e => { POP.multi = e.target.checked; renderPop(); });
+  $('popCanc').addEventListener('click', fecharPop);
+  $('popOk').addEventListener('click', () => {
+    if(!POP.multi){ fecharPop(); return; }
+    let t = POP.tmp;
+    if(t && t.size === 0){ alert('Selecione pelo menos um item.'); return; }
+    if(t && t.size === dict.length) t = null;
+    const c = POP.campo; fecharPop(); setFiltro(c, t);
+  });
+  $('popLst').addEventListener('click', e => {
+    const it = e.target.closest('.it'); if(!it) return;
+    const v = it.dataset.tudo ? null : dict[+it.dataset.k];
+    if(!POP.multi){ const c = POP.campo; fecharPop(); setFiltro(c, it.dataset.tudo ? null : new Set([v])); return; }
+    if(it.dataset.tudo){ POP.tmp = POP.tmp === null ? new Set() : null; }
+    else { if(POP.tmp === null) POP.tmp = new Set(dict); if(POP.tmp.has(v)) POP.tmp.delete(v); else POP.tmp.add(v); }
+    renderPop();
+  });
+}
+function renderPop(){
+  const dict = D.dicts[POP.campo], b = POP.busca.trim().toLowerCase();
+  const lst = b ? POP.ordem.filter(i => rot(dict[i]).toLowerCase().includes(b)) : POP.ordem;
+  const LIM = 400, m = POP.multi;
+  let h = `<div class="it${POP.tmp === null ? ' sel' : ''}" data-tudo="1">${m ? `<input type="checkbox" tabindex="-1" ${POP.tmp === null ? 'checked' : ''}>` : ''}(Tudo)</div>`;
+  for(const i of lst.slice(0, LIM)){
+    const v = dict[i], on = POP.tmp === null ? m : POP.tmp.has(v);
+    h += `<div class="it${on && !m ? ' sel' : ''}" data-k="${i}">${m ? `<input type="checkbox" tabindex="-1" ${on ? 'checked' : ''}>` : ''}${esc(rot(v))}</div>`;
+  }
+  if(lst.length > LIM) h += `<div class="aviso">Mostrando ${LIM} de ${lst.length.toLocaleString('pt-BR')}. Refine a busca.</div>`;
+  $('popLst').innerHTML = h;
+  $('popCont').textContent = `${lst.length.toLocaleString('pt-BR')} itens`;
+  $('popOk').style.display = m ? '' : 'none';
+}
+function fecharPop(){ $('pop').style.display = 'none'; POP = null; }
+
+/* ---------- Cartão do colaborador ---------- */
+function cartao(){
+  const el = $('cartao');
+  let campo = null;
+  if(S.filtros['Nome2'] && S.filtros['Nome2'].size === 1) campo = 'Nome2';
+  else if(S.filtros['Matrícula2'] && S.filtros['Matrícula2'].size === 1) campo = 'Matrícula2';
+  if(!campo){ el.style.display = 'none'; return; }
+  const k = D.dicts[campo].indexOf(Array.from(S.filtros[campo])[0]), cc = D.codes[campo];
+  let i = -1; for(let j = 0; j < D.n; j++) if(cc[j] === k){ i = j; break; }
+  if(i < 0){ el.style.display = 'none'; return; }
+  const g = f => D.dicts[f] ? D.dicts[f][D.codes[f][i]] : '';
+  const sal = D.salario[i];
+  const itens = [['Matrícula', g('Matrícula')], ['CPF', g('CPF')], ['Função', g('Função')], ['Situação', g('Situação')],
+    ['Estabelecimento', g('Estabelecimento')], ['C.R.', g('C.R.')], ['Data Admissão', g('Data Admissão')], ['Data Rescisão', g('Data Rescisão')],
+    ['Salário (R$)', isNaN(sal) ? '' : nf2.format(sal)], ['Conf', g('Conf')], ['Cessão', g('Cessão')]];
+  el.innerHTML = `<h3>${esc(g('Nome'))}</h3><div class="kv">${itens.map(([a, b]) => `<div><span>${a}</span>${esc(b || '—')}</div>`).join('')}</div>`;
+  el.style.display = 'block';
+}
+
+/* ---------- Competências, campos, qualidade ---------- */
+function montarComps(){
+  $('comps').innerHTML = D.comps.map(c => `<label><input type="checkbox" data-comp="${c}" ${S.compsVis.includes(c) ? 'checked' : ''}> ${c}</label>`).join('') +
+    ' <button type="button" class="b-aux" id="compPadrao">Padrão</button>';
+}
+function montarCampos(){
+  const disp = CAMPOS_DISP.filter(c => D.dicts[c] && !S.campos.includes(c));
+  $('lstDisp').innerHTML = disp.map(c => `<li data-c="${esc(c)}"><input type="checkbox" data-add="${esc(c)}"> ${esc(c)}</li>`).join('') || '<li style="cursor:default;color:#999">—</li>';
+  $('lstLinhas').innerHTML = S.campos.map(c => `<li draggable="true" data-c="${esc(c)}"><input type="checkbox" checked data-rem="${esc(c)}"> ${esc(c)}</li>`).join('');
+}
+function mudarCampos(novos){
+  SELECAO.clear();
+  S.campos = novos; S.abertos = {}; S.prof = profDescricao();
+  for(const f of Object.keys(S.filtros)) if(!FILTROS_PAGINA.includes(f) && !S.campos.includes(f) && !CAMPOS_DISP.includes(f)) delete S.filtros[f];
+  montarCampos(); aplicar();
+}
+function montarQualidade(){
+  const q = D.qual;
+  const na = Object.entries(q.na).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<tr><td>${esc(c)}</td><td class="n">${n.toLocaleString('pt-BR')}</td></tr>`).join('') || '<tr><td colspan="2">Nenhum #N/D</td></tr>';
+  const der = Object.entries(q.derivados).filter(([, n]) => n).map(([c, n]) => `${esc(c)}: ${n.toLocaleString('pt-BR')}`).join(' · ') || 'nenhum';
+  const lista = (arr, lim) => arr.length ? `<details><summary>${arr.length.toLocaleString('pt-BR')} – ver lista</summary><div style="max-height:160px;overflow:auto;font-size:11px">${arr.slice(0, lim).map(esc).join('<br>')}${arr.length > lim ? '<br>…' : ''}</div></details>` : '0';
+  $('qualidade').innerHTML = `<table class="qtab">
+    <tr><th>Indicador</th><th>Resultado</th></tr>
+    <tr><td>Linhas lidas (não vazias)</td><td class="n">${q.lidas.toLocaleString('pt-BR')}</td></tr>
+    <tr><td>Cabeçalhos repetidos descartados</td><td class="n">${q.descartadas.toLocaleString('pt-BR')}</td></tr>
+    <tr><td>Linhas em branco ignoradas</td><td class="n">${q.vazias.toLocaleString('pt-BR')}</td></tr>
+    <tr><td>Registros válidos</td><td class="n">${q.validas.toLocaleString('pt-BR')}</td></tr>
+    <tr><td>CPFs inválidos (únicos, dígito verificador)</td><td data-ord-valor="${q.cpfInv.length}">${lista(q.cpfInv, 300)}</td></tr>
+    <tr><td>Matrículas com mais de um nome</td><td data-ord-valor="${q.matMulti.length}">${lista(q.matMulti, 300)}</td></tr>
+    <tr><td>Rescisão anterior à admissão</td><td data-ord-valor="${q.rescAnt.length}">${lista(q.rescAnt, 300)}</td></tr>
+    <tr><td>Campos derivados recalculados (vinham vazios)</td><td>${der}</td></tr>
+    ${q.colsAus.length ? `<tr><td>Colunas ausentes na origem</td><td>${esc(q.colsAus.join(', '))}</td></tr>` : ''}
+  </table><b style="font-size:12px">#N/D / #N/A / “-” por coluna (tratados como vazio)</b><table class="qtab"><tr><th>Coluna</th><th>Qtde</th></tr>${na}</table>`;
+  ativarOrdemAux($('qualidade'));
+}
+
+/* ---------- Checklist ---------- */
+function chaveChk(){ return LS_CHK + (D ? D.comps[D.comps.length - 1] : 'geral'); }
+function lerChk(){ try{ return JSON.parse(localStorage.getItem(chaveChk()) || '{}'); }catch(e){ return {}; } }
+function montarChecklist(){
+  const st = lerChk(); let id = 0, h = '';
+  for(const [g, itens] of CHECKLIST){
+    h += `<div class="chk-grupo">${g}</div>`;
+    for(const t of itens){ const k = 'i' + (id++); h += `<label class="chk-it"><input type="checkbox" data-chk="${k}" ${st[k] ? 'checked' : ''}> <span>${esc(t)}</span></label>`; }
+  }
+  $('chkLista').innerHTML = h; atualizarChecklistComp();
+}
+function atualizarChecklistComp(){
+  const st = lerChk(), feitos = Object.values(st).filter(Boolean).length;
+  $('chkTxt').textContent = `${feitos}/29 concluídos`; $('chkBar').style.width = (feitos / 29 * 100) + '%';
+  $('chkComp').textContent = D ? 'Competência: ' + D.comps[D.comps.length - 1] : '';
+}
+
+/* ---------- Ordenação e seleção no detalhe ---------- */
+const collator = new Intl.Collator('pt-BR', {numeric:true, sensitivity:'base'});
+function comparar(a, b){
+  if(a == null || a === '') return b == null || b === '' ? 0 : 1;
+  if(b == null || b === '') return -1;
+  if(typeof a === 'number' && typeof b === 'number') return a - b;
+  if(typeof a !== typeof b) return typeof a === 'number' ? -1 : 1;
+  return collator.compare(a, b);
+}
+function botaoOrdem(texto, atributo, chave, ativa, dir){
+  const proxima = ativa && dir > 0 ? 'decrescente' : 'crescente';
+  const seta = ativa ? (dir > 0 ? '↑' : '↓') : '↕';
+  return `<button type="button" class="ord" ${atributo}="${esc(chave)}" title="Ordenar ${esc(texto)} em ordem ${proxima}" aria-label="Ordenar ${esc(texto)} em ordem ${proxima}">${esc(texto)} <span aria-hidden="true">${seta}</span></button>`;
+}
+const ariaOrdem = (ativa, dir) => ativa ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : '';
+const TAM_PAGINA_DETALHE = 100;
+let DET = null;
+function detalhe(r){
+  const conds = r.path.map((nd, l) => [D.codes[S.campos[l]], nd.k]);
+  const indices = [];
+  for(let i = 0; i < D.n; i++){
+    if(MASK[i] && conds.every(([cc, k]) => cc[i] === k)) indices.push(i);
+  }
+  const colunas = ['Matrícula','Nome','Processo','Clas.1','Código','Descrição'].map(f => ({nome:f, ler:i => D.dicts[f][D.codes[f][i]]}));
+  for(const c of compIdx()){
+    if(S.hora) colunas.push({nome:D.comps[c]+' - Hora', num:true, ler:i => D.hora[c][i]});
+    colunas.push({nome:D.comps[c]+' - Valor', num:true, ler:i => D.val[c][i]});
+  }
+  if(!S.analiseOculta.has('total')) colunas.push({nome:'Total', num:true, ler:i => D.total[i]});
+  DET = {indices, colunas, pagina:0, ordem:-1, dir:1, selecionados:new Set()};
+  if(colunas.every(c => S.detOcultas.has(c.nome))){
+    S.detOcultas.delete(colunas[0].nome);
+    persistir();
+  }
+  abrirModal('Detalhe da linha', `<p>${esc(r.an.detalhe || '')}</p>
+    <div id="detSoma" class="det-soma" aria-live="polite"></div>
+    <div class="barra"><button type="button" class="b-pri" id="detExportar">Exportar Excel</button>
+    <button type="button" class="b-aux" id="detLimpar">Limpar seleção</button>
+    <button type="button" class="b-aux" id="detAnterior">Anterior</button>
+    <span id="detPagina"></span>
+    <button type="button" class="b-aux" id="detProxima">Próxima</button></div>
+    <details class="painel" id="detColunas">
+      <summary id="detColunasResumo">Colunas visíveis</summary>
+      <div class="det-colunas-grade">
+        ${colunas.map((c, k) => `<label><input type="checkbox" data-col-det="${k}"> ${esc(c.nome)}</label>`).join('')}
+      </div>
+      <button type="button" class="b-aux" id="detColunasTodas">Mostrar todas</button>
+    </details>
+    <div class="det-scroll"><table class="tt" id="detTabela"></table></div>`);
+  renderDetalhe();
+}
+function colunasVisiveisDetalhe(){
+  return DET.colunas.map((c, k) => ({c, k})).filter(({c}) => !S.detOcultas.has(c.nome));
+}
+function atualizarColunasDetalhe(visiveis){
+  $('detColunasResumo').textContent = `Colunas visíveis (${visiveis.length}/${DET.colunas.length})`;
+  $('detColunasTodas').disabled = visiveis.length === DET.colunas.length;
+  for(const caixa of $('detColunas').querySelectorAll('[data-col-det]')){
+    caixa.checked = !S.detOcultas.has(DET.colunas[Number(caixa.dataset.colDet)].nome);
+    caixa.disabled = caixa.checked && visiveis.length === 1;
+  }
+}
+function salvarColunasDetalhe(){
+  persistir();
+  renderDetalhe();
+  $('detTabela').parentElement.scrollLeft = 0;
+}
+function paginaDetalhe(){
+  const inicio = DET.pagina * TAM_PAGINA_DETALHE;
+  return DET.indices.slice(inicio, inicio + TAM_PAGINA_DETALHE);
+}
+function somarDetalhe(coluna, indices){
+  let centavos = 0;
+  for(const i of indices) centavos += Math.round(arred(coluna.ler(i), 2) * 100);
+  return centavos / 100;
+}
+function subtotalDetalhe(){
+  const n = DET.selecionados.size;
+  $('detLimpar').disabled = !n;
+  $('detExportar').disabled = !DET.indices.length;
+  $('detExportar').textContent = n ? `Exportar seleção (${n.toLocaleString('pt-BR')}) · Excel` : 'Exportar todos · Excel';
+  const pagina = paginaDetalhe();
+  const marcados = pagina.filter(i => DET.selecionados.has(i)).length;
+  const todos = $('detMarcarPagina');
+  todos.checked = pagina.length > 0 && marcados === pagina.length;
+  todos.indeterminate = marcados > 0 && marcados < pagina.length;
+  $('detSoma').innerHTML = `<strong>${n.toLocaleString('pt-BR')} ${n === 1 ? 'linha selecionada' : 'linhas selecionadas'}</strong>` +
+    (n ? colunasVisiveisDetalhe().map(({c}) => c).filter(c => c.num)
+      .map(c => `<span><b>${esc(c.nome)}</b> ${fmtN(somarDetalhe(c, DET.selecionados))}</span>`).join('') : '');
+}
+function exportarDetalheXlsx(){
+  if(typeof XLSX === 'undefined'){ alert('Conecte-se à internet e recarregue a página para habilitar a exportação Excel.'); return; }
+  const {colunas, indices, selecionados} = DET;
+  const linhas = selecionados.size ? indices.filter(i => selecionados.has(i)) : indices;
+  if(!linhas.length) return;
+  if(linhas.length > 1048574){ alert('O Excel aceita até 1.048.574 registros neste relatório. Restrinja os filtros ou selecione menos registros.'); return; }
+  const dados = [colunas.map(c => c.nome)];
+  for(const i of linhas) dados.push(colunas.map(c => c.num ? arred(c.ler(i), 2) : c.ler(i)));
+  dados.push(colunas.map((c, k) => k === 0 ? 'Total exportado' : c.num ? somarDetalhe(c, linhas) : null));
+  const ws = XLSX.utils.aoa_to_sheet(dados, {dense:true});
+  const matriz = ws['!data'] || ws;
+  for(let k = 0; k < colunas.length; k++){
+    if(!colunas[k].num) continue;
+    for(let j = 1; j < dados.length; j++) matriz[j][k].z = '#,##0.00';
+  }
+  ws['!cols'] = colunas.map(c => ({wch:c.nome === 'Nome' || c.nome === 'Descrição' ? 32 : 18}));
+  ws['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:linhas.length,c:colunas.length - 1}})};
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Detalhe');
+  XLSX.writeFile(wb, nomeArq('xlsx').replace('Conferencia', 'Detalhe'));
+}
+function renderDetalhe(){
+  const pagina = paginaDetalhe(), total = DET.indices.length;
+  const inicio = DET.pagina * TAM_PAGINA_DETALHE;
+  $('detPagina').textContent = total ? `${(inicio + 1).toLocaleString('pt-BR')}–${(inicio + pagina.length).toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} registros` : 'Nenhum registro';
+  $('detAnterior').disabled = !inicio;
+  $('detProxima').disabled = inicio + pagina.length >= total;
+  const visiveis = colunasVisiveisDetalhe();
+  atualizarColunasDetalhe(visiveis);
+  const cab = visiveis.map(({c, k}) => `<th scope="col"${ariaOrdem(DET.ordem === k, DET.dir)}>${botaoOrdem(c.nome, 'data-ord-det', k, DET.ordem === k, DET.dir)}</th>`).join('');
+  const linhas = pagina.map(i => {
+    const marcada = DET.selecionados.has(i);
+    const celulas = visiveis.map(({c}) => c.num ? `<td class="n">${fmtN(c.ler(i))}</td>` : `<td>${esc(c.ler(i))}</td>`).join('');
+    return `<tr data-det-id="${i}" class="${marcada ? 'selecionada' : ''}"><td><input type="checkbox" aria-label="Selecionar registro" ${marcada ? 'checked' : ''}></td>${celulas}</tr>`;
+  }).join('');
+  $('detTabela').innerHTML = `<thead><tr><th><input type="checkbox" id="detMarcarPagina" aria-label="Selecionar todos os registros desta página" ${pagina.length ? '' : 'disabled'}></th>${cab}</tr></thead><tbody>${linhas}</tbody>`;
+  subtotalDetalhe();
+}
+
+function valorCelulaAux(c){
+  if(!c) return null;
+  const texto = c.dataset.ordValor ?? c.textContent.trim();
+  if(/^[-+]?\d[\d.]*(,\d+)?%?$/.test(texto)) return Number(texto.replaceAll('.', '').replace(',', '.').replace('%', ''));
+  return texto;
+}
+function ativarOrdemAux(raiz){
+  for(const tabela of raiz.querySelectorAll('table')){
+    const linha = tabela.rows[0];
+    if(tabela.id === 'detTabela' || !linha?.cells.length || Array.from(linha.cells).some(c => c.tagName !== 'TH')) continue;
+    (tabela.tHead || tabela.createTHead()).append(linha);
+    for(const [i, th] of Array.from(linha.cells).entries()){
+      th.dataset.legenda = th.textContent.trim();
+      th.innerHTML = botaoOrdem(th.dataset.legenda, 'data-ord-aux', i, false, 1);
+    }
+  }
+}
+function ordenarAux(botao){
+  const tabela = botao.closest('table'), th = botao.closest('th'), i = th.cellIndex;
+  const desc = th.getAttribute('aria-sort') === 'ascending';
+  const corpo = tabela.tBodies[0];
+  const linhas = Array.from(corpo.rows);
+  linhas.sort((a, b) => (desc ? -1 : 1) * comparar(valorCelulaAux(a.cells[i]), valorCelulaAux(b.cells[i])));
+  corpo.append(...linhas);
+  for(const [k, h] of Array.from(tabela.tHead.rows[0].cells).entries()){
+    h.removeAttribute('aria-sort');
+    if(k === i) h.setAttribute('aria-sort', desc ? 'descending' : 'ascending');
+    h.innerHTML = botaoOrdem(h.dataset.legenda, 'data-ord-aux', k, i === k, desc ? -1 : 1);
+  }
+  th.querySelector('button').focus({preventScroll:true});
+}
+
+function eventosDetalhe(){
+  $('mCorpo').addEventListener('click', e => {
+    const ordem = e.target.closest('[data-ord-det]');
+    if(ordem){
+      const k = Number(ordem.dataset.ordDet);
+      DET.dir = DET.ordem === k ? -DET.dir : 1;
+      DET.ordem = k; DET.pagina = 0;
+      const ler = DET.colunas[k].ler;
+      DET.indices.sort((a, b) => DET.dir * comparar(ler(a), ler(b)) || a - b);
+      renderDetalhe();
+      $('detTabela').querySelector(`[data-ord-det="${k}"]`).focus({preventScroll:true});
+      return;
+    }
+    if(e.target.id === 'detAnterior' || e.target.id === 'detProxima'){
+      DET.pagina += e.target.id === 'detAnterior' ? -1 : 1;
+      renderDetalhe(); return;
+    }
+    if(e.target.id === 'detColunasTodas'){
+      for(const c of DET.colunas) S.detOcultas.delete(c.nome);
+      salvarColunasDetalhe();
+      $('detColunasResumo').focus({preventScroll:true});
+      return;
+    }
+    if(e.target.id === 'detLimpar'){ DET.selecionados.clear(); renderDetalhe(); return; }
+    if(e.target.id === 'detExportar'){ exportarDetalheXlsx(); return; }
+    const tr = e.target.closest('[data-det-id]');
+    if(tr && !e.target.closest('input')) tr.querySelector('input').click();
+  });
+  $('mCorpo').addEventListener('change', e => {
+    const k = e.target.dataset.colDet;
+    if(k !== undefined){
+      const nome = DET.colunas[Number(k)].nome;
+      if(e.target.checked) S.detOcultas.delete(nome);
+      else S.detOcultas.add(nome);
+      salvarColunasDetalhe();
+      return;
+    }
+    if(e.target.id === 'detMarcarPagina'){
+      for(const i of paginaDetalhe()){
+        if(e.target.checked) DET.selecionados.add(i);
+        else DET.selecionados.delete(i);
+      }
+      renderDetalhe();
+      $('detMarcarPagina').focus({preventScroll:true});
+      return;
+    }
+    const tr = e.target.closest('[data-det-id]');
+    if(!tr) return;
+    const i = Number(tr.dataset.detId);
+    if(e.target.checked) DET.selecionados.add(i);
+    else DET.selecionados.delete(i);
+    tr.classList.toggle('selecionada', e.target.checked);
+    subtotalDetalhe();
+  });
+  document.addEventListener('click', e => {
+    const aux = e.target.closest('[data-ord-aux]');
+    if(aux) ordenarAux(aux);
+  });
+}
+
+/* ---------- Modelo para preenchimento manual ---------- */
+const COLUNAS_MODELO = ['Empresa','Matrícula','Nome','CPF','Data Admissão','Data Rescisão','Estabelecimento','C.R.',
+  'Código do Centro de Custo Contabilidade','Código','Descrição','Clas.-','Processo',
+  'ID Sonova','Função','Situação','Salário','Conta','Conf','Cessão'];
+const NOME_ABA_MODELO = 'Relatório Valores Código de Fol';
+function modeloCabecalho(fim, quantidade){
+  const [ano, mes] = fim.split('-').map(Number);
+  const inicio = ano * 12 + mes - quantidade;
+  const competencias = Array.from({length:quantidade}, (_, i) => {
+    const m = inicio + i;
+    return ROTULOS_MESES[m % 12] + '/' + String(Math.floor(m / 12)).slice(-2);
+  });
+  return [...COLUNAS_MODELO,...competencias.flatMap(c => [c + ' - Hora', c + ' - Valor'])];
+}
+function abrirModelo(){
+  const data = new Date();
+  const ultimo = D?.comps.at(-1);
+  const ordem = ultimo == null ? null : ordemMes(ultimo);
+  const mes = ordem == null ? data.getMonth()+1 : ordem % 12 + 1;
+  const ano = ordem == null ? data.getFullYear() : 2000 + Math.floor(ordem / 12);
+  abrirModal('Modelo de preenchimento', `<form id="formModelo">
+    <div class="chips"><label>Última competência <input name="fim" type="month" min="2001-01" max="2099-12" value="${ano}-${String(mes).padStart(2,'0')}" required></label>
+    <label>Quantidade de competências <input name="quantidade" type="number" min="1" max="24" value="13" required></label></div>
+    <p>Preencha uma linha por colaborador, empresa, processo e código de verba. Mantenha os cabeçalhos e importe o arquivo preenchido.</p>
+    <p>Preencha Empresa, Matrícula, Nome, Código, Descrição, Processo e Clas.-. Use MENSAL, FERIAS ou RESCIS no Processo e PGTO, DESC, OUTRO, PROV, BASE ou ENCAR em Clas.-. Registre descontos positivos quando o valor deve ser subtraído no cálculo do líquido. Use datas dd/mm/aaaa. Se um mês inteiro tiver valor zero, registre pelo menos um zero para que a competência possa ser usada no histórico.</p>
+    <p>O XLSX traz abas de instruções e exemplo fictício. Para usar offline, baixe o CSV e mantenha códigos e matrículas como texto ao editar.</p>
+    <div class="acoes-modelo"><button class="b-pri" type="submit" value="xlsx">Baixar modelo XLSX</button>
+    <button class="b-aux" type="submit" value="csv">Baixar modelo CSV</button></div>
+  </form>`);
+  $('formModelo').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.currentTarget.elements;
+    const cab = modeloCabecalho(f.fim.value, f.quantidade.valueAsNumber);
+    baixarModelo(cab, e.submitter?.value || 'xlsx');
+  });
+}
+function baixarModelo(cab, formato){
+  if(formato === 'csv'){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + cab.join(';') + '\r\n'], {type:'text/csv;charset=utf-8'}));
+    a.download = 'Modelo_Conferencia_Folha.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    return;
+  }
+  if(typeof XLSX === 'undefined'){ alert('Para baixar o modelo XLSX, carregue a página com internet ou use o botão Baixar modelo CSV.'); return; }
+  const linhas = Array.from({length:50}, () => cab.map(() => ''));
+  const ws = XLSX.utils.aoa_to_sheet([cab,...linhas]);
+  ws['!cols'] = cab.map(c => ({wch:c === 'Descrição' || c === 'Nome' ? 30 : Math.max(15, c.length+2)}));
+  ws['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:linhas.length,c:cab.length-1}})};
+  for(let r = 1; r <= linhas.length; r++){
+    for(let c = 0; c < COLUNAS_MODELO.length; c++){
+      if(cab[c] !== 'Salário') ws[XLSX.utils.encode_cell({r,c})].z = '@';
+    }
+  }
+  const guia = XLSX.utils.aoa_to_sheet([
+    ['Como preencher'],
+    ['1. Preencha somente a aba “' + NOME_ABA_MODELO + '”. A aba Exemplo é ilustrativa.'],
+    ['2. Use uma linha por empresa, matrícula, processo e código de verba.'],
+    ['3. Informe Empresa, Matrícula, Nome, Código, Descrição, Processo e Clas.-.'],
+    ['4. Em Clas.- use PGTO, DESC, OUTRO, PROV, BASE ou ENCAR.'],
+    ['5. Para o líquido, informe valores de desconto positivos quando devam ser subtraídos.'],
+    ['6. Use datas dd/mm/aaaa e números nas colunas de valor e hora. Vazio equivale a zero.'],
+    ['7. O histórico ignora meses com a coluna Valor inteira vazia. Informe 0 quando houver medição e o valor for zero.'],
+    ['8. O Total é calculado com as seis últimas competências da base. Salve e importe no aplicativo.']
+  ]);
+  guia['!cols'] = [{wch:112}];
+  const exemplo = (codigo, descricao, classe, valor) => {
+    const linha = {Empresa:'01',Matrícula:'000123',Nome:'Pessoa Exemplo',Processo:'MENSAL',Código:codigo,Descrição:descricao,'Clas.-':classe};
+    return cab.map(c => c.endsWith(' - Valor') ? valor : linha[c] ?? '');
+  };
+  const exempl = XLSX.utils.aoa_to_sheet([cab,exemplo('0010','Salário-base','PGTO',3500),exemplo('0060','Desconto exemplo','DESC',100)]);
+  exempl['!cols'] = ws['!cols'];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, NOME_ABA_MODELO);
+  XLSX.utils.book_append_sheet(wb, guia, 'Instruções');
+  XLSX.utils.book_append_sheet(wb, exempl, 'Exemplo');
+  XLSX.writeFile(wb,'Modelo_Conferencia_Folha.xlsx');
+}
+
+function abrirModal(t, h){
+  $('mTit').textContent = t; $('mCorpo').innerHTML = h;
+  ativarOrdemAux($('mCorpo'));
+  $('mbg').style.display = 'flex';
+}
+
+/* ---------- Exportação ---------- */
+function matrizVisao(){
+  const cab = COLS.map(legendaColuna);
+  const aoa = [];
+  const liq = (nome, arr) => COLS.map((c, j) => j === 0 ? nome : (c.t === 'valor' ? arred(arr[c.c], 2) : null));
+  aoa.push(liq('Líquido', LIQ.liq)); aoa.push(liq('Líquido s/ 9950', LIQ.s9950)); aoa.push(cab);
+  LINHAS.forEach((r, i) => {
+    const prev = i > 0 ? LINHAS[i - 1] : null;
+    aoa.push(COLS.map(c => {
+      if(c.t === 'campo'){
+        const l = c.l;
+        if(r.tipo === 'total') return l === 0 ? 'Total Geral' : null;
+        if(r.tipo === 'sub'){
+          if(l === r.node.lvl) return 'Total ' + rot(D.dicts[S.campos[l]][r.node.k]);
+          return S.ordem && l < r.path.length ? rot(D.dicts[S.campos[l]][r.path[l].k]) : null;
+        }
+        if(l >= r.path.length) return null;
+        const mostra = S.rep || !prev || prev.tipo === 'total' || prev.path[l] !== r.path[l];
+        return mostra ? rot(D.dicts[S.campos[l]][r.path[l].k]) : null;
+      }
+      if(c.t === 'hora') return arred(r.node.s[D.comps.length + c.c], 2);
+      if(c.t === 'valor') return arred(r.node.s[c.c], 2);
+      if(c.t === 'total') return arred(r.node.s[2 * D.comps.length], 2);
+      const a = r.an;
+      return c.k === 'cod' ? (r.tipo === 'linha' ? codigoDaLinha(r) : '') : c.k === 'atual' ? arred(a.atual, 2) : a[c.k];
+    }));
+  });
+  if(SELECAO.size) aoa.push(valoresSelecao());
+  return aoa;
+}
+function nomeArq(ext){ const d = new Date(); return `Conferencia_Holerite_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.${ext}`; }
+function exportarXlsx(){
+  if(typeof XLSX === 'undefined'){ alert('SheetJS não carregou (sem internet?).'); return; }
+  const aoa = matrizVisao(), ws = XLSX.utils.aoa_to_sheet(aoa);
+  const percCols = COLS.map(c => c.k === 'perc' || c.k === 'desvio');
+  for(let R = 0; R < aoa.length; R++) for(let C = 0; C < aoa[R].length; C++){
+    const cell = ws[XLSX.utils.encode_cell({r:R, c:C})];
+    if(cell && cell.t === 'n') cell.z = (percCols[C] && R > 2) ? '0.00%' : (R < 2 ? '_(* #,##0.00_);_(* (#,##0.00);_(* "-"??_)' : '#,##0.00');
+  }
+  ws['!cols'] = COLS.map(c => ({wch:Math.round(c.w / 7)}));
+  ws['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:aoa.length - 1, c:COLS.length - 1}})};
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Base');
+  XLSX.writeFile(wb, nomeArq('xlsx'));
+}
+function exportarCsv(){
+  const aoa = matrizVisao();
+  const fmt = v => v == null ? '' : (typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"');
+  const txt = '\uFEFF' + aoa.map(r => r.map(fmt).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type:'text/csv;charset=utf-8'})); a.download = nomeArq('csv'); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Modo Teste (seção 12) ---------- */
+function rodarTeste(){
+  const nome = TESTE.nome;
+  if(!D.dicts['Nome2'].includes(nome)){ abrirModal('Teste', `<p>❌ “${esc(nome)}” não existe em Nome2 nesta base.</p>`); return; }
+  const faltaComp = TESTE.comps.filter(c => !D.comps.includes(c));
+  if(faltaComp.length){ abrirModal('Teste', `<p>❌ Competências ausentes na base: ${faltaComp.join(', ')}</p>`); return; }
+  // aplica exatamente a visão do teste
+  SELECAO.clear();
+  S.sonova = false;
+  S.filtros = {'Processo':new Set(['MENSAL']), 'Clas.1':new Set(['1-PGTO','2-DESC'])};
+  S.campos = CAMPOS_PADRAO.filter(c => D.dicts[c]); S.abertos = {}; S.prof = profDescricao();
+  S.compsVis = TESTE.comps.slice(); S.excel = true; S.soVerify = false; S.sub = false;
+  $('optExcel').checked = true; $('optSub').checked = false;
+  montarComps(); montarCampos();
+  setFiltro('Nome2', new Set([nome]));   // sincroniza Matrícula2 e chama aplicar()
+  const ci = compIdx(), nc = D.comps.length;
+  const achados = {};
+  for(const r of LINHAS){
+    if(r.tipo === 'total') achados.TOTAL = r;
+    else if(r.tipo === 'linha') achados[codigoDaLinha(r)] = r;
+  }
+  const eq = (a, b) => Math.abs(a - b) < 0.005;
+  let ok = 0, tot = 0;
+  let h = `<p>Filtro: Nome2 = <b>${esc(nome)}</b> · Processo = MENSAL · Clas.1 = 1-PGTO, 2-DESC · Modo Excel ligado. Comparação por Código (célula a célula).</p>
+  <div style="overflow:auto"><table class="tt"><tr><th>Código</th><th>Descrição</th>${TESTE.comps.map(c => `<th>${c}</th>`).join('')}<th>Total</th><th>Perc%</th><th>Vlr</th><th>Or</th><th>Type</th><th>Resultado</th></tr>`;
+  for(const e of TESTE.linhas){
+    const r = achados[e.cod];
+    if(!r){ h += `<tr><td>${e.cod}</td><td>${esc(e.desc)}</td><td colspan="${TESTE.comps.length + 5}" class="err">Linha não encontrada</td><td class="err">FALHOU</td></tr>`; tot++; continue; }
+    let linhaOk = true, cel = '';
+    ci.forEach((c, j) => { const v = r.node.s[c], b = eq(v, e.v[j]); linhaOk = linhaOk && b; cel += `<td class="n ${b ? 'ok' : 'err'}" title="esperado ${fmtN(e.v[j])}">${fmtN(v)}</td>`; });
+    const tv = r.node.s[2 * nc], bt = eq(tv, e.tot); linhaOk = linhaOk && bt;
+    cel += `<td class="n ${bt ? 'ok' : 'err'}" title="esperado ${fmtN(e.tot)}">${fmtN(tv)}</td>`;
+    const a = r.an, bp = typeof a.perc === 'number' && eq(a.perc, e.perc), bv = eq(a.vlr, e.vlr), bo = a.or === e.or, by = a.type === e.type;
+    linhaOk = linhaOk && bp && bv && bo && by;
+    cel += `<td class="n ${bp ? 'ok' : 'err'}">${typeof a.perc === 'number' ? fmtN(a.perc * 100) + '%' : a.perc}</td><td class="n ${bv ? 'ok' : 'err'}">${fmtN(a.vlr)}</td><td class="${bo ? 'ok' : 'err'}">${a.or}</td><td class="${by ? 'ok' : 'err'}">${a.type}</td>`;
+    tot++; if(linhaOk) ok++;
+    h += `<tr><td>${e.cod === 'TOTAL' ? 'Total Geral' : e.cod}</td><td>${esc(e.desc)}</td>${cel}<td class="${linhaOk ? 'ok' : 'err'}">${linhaOk ? 'OK' : 'FALHOU'}</td></tr>`;
+  }
+  const extras = Object.keys(achados).filter(k => !TESTE.linhas.some(e => e.cod === k));
+  h += `</table></div><p style="font-weight:700;color:${ok === tot && !extras.length ? '#2E7D32' : '#C62828'}">${ok}/${tot} linhas conferem${extras.length ? ` · linhas extras na tela: ${esc(extras.join(', '))}` : ''}.</p>
+  <p style="font-size:11px;color:var(--txt2)">A visão do teste permanece aplicada na tela. Desligue “Modo Excel” para ver “Novo”/“Sem variação”.</p>`;
+  abrirModal('Modo Teste – validação obrigatória', h);
+}
+
+/* ---------- Eventos ---------- */
+function ligarEventos(){
+  $('btnAbrir').addEventListener('click', () => $('arquivo').click());
+  $('btnModelo').addEventListener('click', abrirModelo);
+  $('btnCriterio').addEventListener('click', abrirCriterios);
+  $('btnOrdemHierarquia').addEventListener('click', () => { S.ordem = null; aplicar(); });
+  eventosDetalhe();
+  $('drop').addEventListener('click', e => { if(e.target === $('drop') || e.target.tagName === 'B') $('arquivo').click(); });
+  $('arquivo').addEventListener('change', e => { lerArquivo(e.target.files[0]); e.target.value = ''; });
+  ['dragenter','dragover'].forEach(ev => document.addEventListener(ev, e => { if(e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')){ e.preventDefault(); $('drop').classList.add('over'); } }));
+  document.addEventListener('dragleave', e => { if(e.target === $('drop')) $('drop').classList.remove('over'); });
+  document.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); $('drop').classList.remove('over'); lerArquivo(e.dataTransfer.files[0]); } });
+  $('btnAba').addEventListener('click', () => enviar({tipo:'aba', aba:$('selAba').value}));
+  $('btnEsquecer').addEventListener('click', async () => { if(!confirm('Apagar a base salva neste navegador?')) return; await apagarIDB(); location.hash = ''; location.reload(); });
+  $('btnXlsx').addEventListener('click', exportarXlsx);
+  $('btnCsv').addEventListener('click', exportarCsv);
+  $('btnPrint').addEventListener('click', () => window.print());
+  $('btnTeste').addEventListener('click', rodarTeste);
+  $('btnLat').addEventListener('click', () => $('lateral').classList.toggle('fechada'));
+  $('mFechar').addEventListener('click', () => $('mbg').style.display = 'none');
+  $('mbg').addEventListener('click', e => { if(e.target === $('mbg')) $('mbg').style.display = 'none'; });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ fecharPop(); $('mbg').style.display = 'none'; } });
+  document.addEventListener('mousedown', e => { if(POP && !$('pop').contains(e.target) && !e.target.closest('[data-filtro],[data-funil]')) fecharPop(); });
+
+  $('filtros').addEventListener('click', e => { const b = e.target.closest('[data-filtro]'); if(b) abrirFiltro(b.dataset.filtro, b); });
+  $('btnLimpar').addEventListener('click', () => { S.filtros = {}; S.soVerify = false; S.sonova = false; aplicar(); });
+  $('btnEditarSonova').addEventListener('click', editarVerbasSonova);
+  $('btnSonova').addEventListener('click', () => { S.sonova = !S.sonova; aplicar(); });
+  $('btnExpandir').addEventListener('click', () => { S.abertos = {}; S.prof = S.campos.length; aplicar(); });
+  $('btnRecolher').addEventListener('click', () => { S.abertos = {}; S.prof = profDescricao(); aplicar(); });
+  $('btnVerify').addEventListener('click', () => { S.soVerify = !S.soVerify; aplicar(); });
+  $('optSub').addEventListener('change', e => { S.sub = e.target.checked; aplicar(); });
+  $('optRep').addEventListener('change', e => { S.rep = e.target.checked; aplicar(); });
+  $('optHora').addEventListener('change', e => { S.hora = e.target.checked; aplicar(); });
+  $('optExcel').addEventListener('change', e => { S.excel = e.target.checked; aplicar(); });
+  $('comps').addEventListener('change', e => {
+    const c = e.target.dataset.comp; if(!c) return;
+    const v = new Set(S.compsVis); if(e.target.checked) v.add(c); else v.delete(c);
+    if(!v.size){ e.target.checked = true; return; }
+    S.compsVis = D.comps.filter(x => v.has(x)); aplicar();
+  });
+  $('comps').addEventListener('click', e => { if(e.target.id === 'compPadrao'){ S.compsVis = compsPadrao(); montarComps(); aplicar(); } });
+
+  // Lista de campos: adicionar/remover/reordenar
+  $('lstDisp').addEventListener('change', e => { const c = e.target.dataset.add; if(c) mudarCampos(S.campos.concat(c)); });
+  $('lstLinhas').addEventListener('change', e => { const c = e.target.dataset.rem; if(c){ if(S.campos.length === 1){ e.target.checked = true; return; } mudarCampos(S.campos.filter(x => x !== c)); } });
+  ligarArrasto($('lstLinhas'), 'li[data-c]', el => el.dataset.c);
+
+  // Clique usa a linha de dados; duplo clique mantém a investigação.
+  $('btnLimparSelecao').addEventListener('click', () => {
+    cancelarCliquesLinha(); SELECAO.clear(); renderCorpo(); renderSubtotalSelecao();
+  });
+  for(const id of ['restCod','restAtual','restTotal']){
+    $(id).addEventListener('click', e => exibirColunaAnalise(e.currentTarget.dataset.mostrarAnalise, true));
+  }
+  $('tb').addEventListener('click', e => {
+    const b = e.target.closest('.tg');
+    if(b){ S.abertos[b.dataset.key] = b.dataset.ab !== '1'; aplicar(); return; }
+    if(e.target.closest('input')) return;
+    const tr = e.target.closest('tr.linha-selecionavel');
+    if(!tr) return;
+    const r = LINHAS[+tr.dataset.i], chave = chaveLinha(r);
+    if(CLIQUES_LINHA.has(chave) || (e.detail > 1 && ultimoCliqueLinha?.chave === chave)) return;
+    const clique = {chave, aplicado:false};
+    ultimoCliqueLinha = clique;
+    CLIQUES_LINHA.set(chave, setTimeout(() => {
+      CLIQUES_LINHA.delete(chave);
+      const atual = $('tb').querySelector(`tr[data-i="${tr.dataset.i}"]`);
+      alternarSelecao(r, atual);
+      clique.aplicado = true;
+    }, 290));
+  });
+  $('tb').addEventListener('change', e => {
+    if(!e.target.matches('.sel-linha')) return;
+    const tr = e.target.closest('tr[data-i]'), r = LINHAS[+tr.dataset.i], chave = chaveLinha(r);
+    clearTimeout(CLIQUES_LINHA.get(chave)); CLIQUES_LINHA.delete(chave);
+    ultimoCliqueLinha = null;
+    alternarSelecao(r, tr, e.target.checked);
+  });
+  $('tb').addEventListener('dblclick', e => {
+    const tr = e.target.closest('tr[data-i]');
+    if(!tr || e.target.closest('button,input')) return;
+    const r = LINHAS[+tr.dataset.i], chave = chaveLinha(r);
+    clearTimeout(CLIQUES_LINHA.get(chave)); CLIQUES_LINHA.delete(chave);
+    if(r.tipo === 'linha' && ultimoCliqueLinha?.chave === chave && ultimoCliqueLinha.aplicado) alternarSelecao(r, tr);
+    ultimoCliqueLinha = null;
+    detalhe(r);
+  });
+  $('th').addEventListener('click', e => {
+    const ordem = e.target.closest('[data-ord-pv]');
+    if(ordem){
+      const chave = ordem.dataset.ordPv;
+      S.ordem = {chave, dir:S.ordem?.chave === chave ? -S.ordem.dir : 1};
+      aplicar();
+      $('th').querySelector(`[data-ord-pv="${CSS.escape(chave)}"]`)?.focus({preventScroll:true});
+      return;
+    }
+    const oc = e.target.closest('[data-ocultar-analise]');
+    if(oc){ exibirColunaAnalise(oc.dataset.ocultarAnalise, false); return; }
+    const f = e.target.closest('[data-funil]'); if(f){ abrirFiltro(f.dataset.funil, f); return; }
+    const r = e.target.closest('[data-rem]'); if(r && S.campos.length > 1) mudarCampos(S.campos.filter(x => x !== r.dataset.rem));
+  });
+  ligarArrasto($('th'), 'th[data-campo]', el => el.dataset.campo);
+  $('scroll').addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+
+  // Checklist
+  $('chkLista').addEventListener('change', e => { const k = e.target.dataset.chk; if(!k) return; const st = lerChk(); st[k] = e.target.checked; localStorage.setItem(chaveChk(), JSON.stringify(st)); atualizarChecklistComp(); });
+
+  // Impressão: renderiza todas as linhas (sem virtualização)
+  window.addEventListener('beforeprint', () => { if(!D) return; modoImpressao = true; renderCorpo(); });
+  window.addEventListener('afterprint', () => { modoImpressao = false; if(D) renderCorpo(); });
+}
+// Arrastar para reordenar a hierarquia (lista lateral e cabeçalhos)
+function ligarArrasto(raiz, sel, getC){
+  let origem = null;
+  raiz.addEventListener('dragstart', e => { const el = e.target.closest(sel); if(!el) return; origem = getC(el); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', origem); });
+  raiz.addEventListener('dragover', e => { const el = e.target.closest(sel); if(!el || !origem) return; e.preventDefault(); raiz.querySelectorAll('.drag-sobre').forEach(x => x.classList.remove('drag-sobre')); el.classList.add('drag-sobre'); });
+  raiz.addEventListener('drop', e => {
+    const el = e.target.closest(sel); if(!el || !origem) return; e.preventDefault(); e.stopPropagation();
+    const alvo = getC(el); if(alvo === origem){ origem = null; return; }
+    const arr = S.campos.filter(c => c !== origem); arr.splice(arr.indexOf(alvo), 0, origem); origem = null; mudarCampos(arr);
+  });
+  raiz.addEventListener('dragend', () => { origem = null; raiz.querySelectorAll('.drag-sobre').forEach(x => x.classList.remove('drag-sobre')); });
+}
+
+/* ---------- Inicialização ---------- */
+(async function init(){
+  criarWorker(); ligarEventos(); montarChecklist();
+  const d = await lerIDB();
+  if(d && d.n){ progresso(100, 'Base restaurada do navegador: ' + d.arquivo + ' (' + new Date(d.quando).toLocaleString('pt-BR') + ')'); carregarBase(d, false); }
+})();
+</script>
+</body>
+</html>
