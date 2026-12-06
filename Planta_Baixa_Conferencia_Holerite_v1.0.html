@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planta Baixa · Conferência de Holerite | Sonova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rufina:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#0083CA;--esc:#003C64;--verde:#005A64;--claro:#6EB4DC;--vinho:#7D0041;--tij:#8C321E;--txt:#333;--txt2:#646464;--borda:#CCCCCC}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--txt);font-family:'Roboto',Segoe UI,Arial,sans-serif;font-weight:300;font-size:14px;line-height:1.5}
+h1,h2,h3{font-family:'Rufina',Georgia,serif;font-weight:700;margin:0}
+header.top{background:var(--azul);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header.top h1{font-size:24px}header.top .sub{opacity:.92;font-size:13px}
+header.top .acoes{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+header.top button,header.top a.btn{background:#fff;color:var(--esc);border:0;border-radius:4px;padding:7px 12px;font:inherit;font-weight:400;cursor:pointer;text-decoration:none}
+nav.idx{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--borda);padding:8px 28px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+nav.idx a{color:var(--esc);text-decoration:none}nav.idx a:hover{color:var(--azul);text-decoration:underline}
+main{max-width:1240px;margin:0 auto;padding:10px 28px 40px}
+section{margin:28px 0}section>h2{color:var(--esc);font-size:21px;border-bottom:3px solid var(--azul);padding-bottom:4px;margin-bottom:12px}
+.lead{color:var(--txt2);margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0}
+.kpi{border:1px solid var(--borda);border-radius:6px;padding:10px 14px}.kpi b{display:block;font-size:24px;color:var(--azul);font-family:Rufina,Georgia,serif}.kpi span{font-size:12px;color:var(--txt2)}
+.planta{width:100%;height:auto;border:1px solid var(--borda);border-radius:6px;background:#fff}
+.sv-tit{font:700 13px Rufina,Georgia,serif;fill:#003C64}.sv-sala{font:700 13px Rufina,Georgia,serif;fill:#003C64}.sv-sub{font:400 11px Roboto,Arial;fill:#0083CA}
+.sv-fn{font:400 10.5px Consolas,monospace;fill:#333}.sv-fn-s{font-size:9.5px}.sv-ln{font:400 9.5px Roboto,Arial;fill:#646464}.sv-num{font:700 12px Roboto,Arial;fill:#fff}
+.sv-corr{font:700 12px Roboto,Arial;fill:#005A64;letter-spacing:3px}.sv-corr2{font:400 10.5px Consolas,monospace;fill:#646464}
+.sv-leg text{font:400 11px Roboto,Arial;fill:#646464}
+a.sala:hover rect:first-of-type{stroke:#0083CA}
+.fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.ficha{border:1px solid var(--borda);border-radius:6px;padding:12px 14px;scroll-margin-top:60px}
+.ficha:target{outline:3px solid var(--vinho)}
+.fh{display:flex;gap:10px;align-items:center}.fh h3{font-size:16px;color:var(--esc)}.fh small{color:var(--txt2)}
+.nb{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--azul);color:#fff;font-weight:700;font-size:12px}
+.ficha p{margin:8px 0}.funcs{display:flex;flex-wrap:wrap;gap:4px}
+code{font-family:Consolas,monospace;font-size:12px;background:#F4F6F8;border:1px solid #E3E7EA;border-radius:3px;padding:0 4px;color:var(--esc)}
+.fluxo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;counter-reset:p}
+.passo{border:1px solid var(--borda);border-left:4px solid var(--azul);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+.passo .nb{width:22px;height:22px;font-size:11px}.passo span:not(.nb){font-size:12.5px}.passo code{font-size:11px;white-space:normal}
+table.t{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+table.t th{background:#E8F3FA;color:var(--esc);text-align:left;font-weight:700;padding:6px 8px;border:1px solid var(--borda);cursor:pointer;user-select:none}
+table.t td{border:1px solid var(--borda);padding:6px 8px;vertical-align:top}
+table.t tbody tr:hover td{background:#F7F9FB}
+td.p-Alta{color:#C62828;font-weight:700}td.p-Média{color:var(--tij);font-weight:700}td.p-Baixa{color:var(--verde);font-weight:700}
+.aviso{border:1px solid var(--borda);border-left:4px solid var(--vinho);border-radius:4px;padding:10px 14px;margin:10px 0}
+.aviso ul{margin:4px 0;padding-left:18px}
+footer{text-align:center;font-size:12px;color:var(--txt2);border-top:1px solid var(--borda);padding:12px}
+@media print{nav.idx,header.top .acoes{display:none}header.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:avoid-page}.ficha{break-inside:avoid}}
+</style></head><body>
+<header class="top"><div><h1>Planta Baixa · Conferência de Holerite</h1>
+<div class="sub">Mapa de documentação da Tabela Dinâmica da Folha · versão do documento 1.0 · 06/12/2026</div></div>
+<div class="acoes"><button type="button" id="btnBaixar">⬇ Baixar este HTML</button><button type="button" id="btnMd">⬇ Baixar .md (GitHub)</button><button type="button" onclick="window.print()">🖨 Imprimir</button></div></header>
+<nav class="idx"><a href="#planta">1 Planta</a><a href="#fichas">2 Cômodos</a><a href="#fluxo">3 Fluxo</a><a href="#contratos">4 Contratos</a><a href="#regras">5 Regras</a><a href="#extensao">6 Onde mexer</a><a href="#dividas">7 Riscos</a><a href="#roadmap">8 Roadmap</a><a href="#protocolo">9 Protocolo</a><a href="#limites">10 Limites</a></nav>
+<main>
+<div class="kpis">
+<div class="kpi"><b>1.838</b><span>linhas no index.html</span></div>
+<div class="kpi"><b>12</b><span>cômodos (módulos)</span></div>
+<div class="kpi"><b>1</b><span>pipeline central: aplicar()</span></div>
+<div class="kpi"><b>3</b><span>camadas de memória: IndexedDB · localStorage · URL</span></div>
+<div class="kpi"><b>29</b><span>itens no checklist</span></div>
+<div class="kpi"><b>36</b><span>códigos em Verbas Sonova</span></div>
+</div>
+<section id="planta"><h2>1. Planta baixa</h2><p class="lead">Cada cômodo é um módulo do arquivo. Clique em um cômodo para abrir a ficha. As portas mostram quem conversa com quem; a seta vinho mostra o caminho do dado, da importação até a tela.</p>
+<svg viewBox="0 0 1200 700" class="planta" role="img" aria-label="Planta baixa do projeto Conferência de Holerite">
+<defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7D0041"/></marker><pattern id="piso" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12 L12 0" stroke="#EEF3F7" stroke-width="1"/></pattern></defs>
+<rect x="10" y="30" width="1180" height="640" fill="#fff" stroke="#003C64" stroke-width="8"/>
+<text x="20" y="22" class="sv-tit">PLANTA BAIXA · index.html · Conferência de Holerite</text>
+<rect x="20" y="230" width="1160" height="60" fill="url(#piso)" stroke="none"/>
+<text x="600" y="262" text-anchor="middle" class="sv-corr">CORREDOR DE DADOS</text>
+<text x="600" y="280" text-anchor="middle" class="sv-corr2">D = base colunar (dicts · codes · val · hora · total)  ·  S = estado da visão  ·  LINHAS · MASK · LIQ · SELECAO</text>
+<a href="#c1" class="sala"><g>
+<rect x="20" y="40" width="250" height="190" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="42" cy="64" r="13" fill="#0083CA"/><text x="42" y="69" text-anchor="middle" class="sv-num">1</text>
+<text x="62" y="62" class="sv-sala">RECEPÇÃO</text>
+<text x="62" y="78" class="sv-sub">Importação da base</text>
+<text x="36.0" y="102" class="sv-fn">· lerArquivo</text>
+<text x="36.0" y="116" class="sv-fn">· enviar</text>
+<text x="36.0" y="130" class="sv-fn">· tratarMsg</text>
+<text x="36.0" y="144" class="sv-fn">· progresso</text>
+<text x="36.0" y="158" class="sv-fn">· falha</text>
+<text x="36.0" y="172" class="sv-fn">· abrirModelo</text>
+<text x="36.0" y="186" class="sv-fn">· modeloCabecalho</text>
+<text x="36.0" y="200" class="sv-fn">· baixarModelo</text>
+<text x="262" y="222" text-anchor="end" class="sv-ln">L 623–661</text>
+</g></a>
+<a href="#c2" class="sala"><g>
+<rect x="270" y="40" width="300" height="190" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="292" cy="64" r="13" fill="#0083CA"/><text x="292" y="69" text-anchor="middle" class="sv-num">2</text>
+<text x="312" y="62" class="sv-sala">COZINHA</text>
+<text x="312" y="78" class="sv-sub">Web Worker (preparo da base)</text>
+<text x="286.0" y="102" class="sv-fn">· processar</text>
+<text x="436.0" y="102" class="sv-fn">· lerAba</text>
+<text x="286.0" y="116" class="sv-fn">· montar</text>
+<text x="436.0" y="116" class="sv-fn">· num</text>
+<text x="286.0" y="130" class="sv-fn">· dataTxt</text>
+<text x="436.0" y="130" class="sv-fn">· serialData</text>
+<text x="286.0" y="144" class="sv-fn">· cpfValido</text>
+<text x="436.0" y="144" class="sv-fn">· parseCSV</text>
+<text x="286.0" y="158" class="sv-fn">· norm</text>
+<text x="562" y="222" text-anchor="end" class="sv-ln">L 299–501</text>
+</g></a>
+<a href="#c3" class="sala"><g>
+<rect x="570" y="40" width="260" height="190" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="592" cy="64" r="13" fill="#0083CA"/><text x="592" y="69" text-anchor="middle" class="sv-num">3</text>
+<text x="612" y="62" class="sv-sala">DESPENSA</text>
+<text x="612" y="78" class="sv-sub">Persistência</text>
+<text x="586.0" y="102" class="sv-fn">· idb</text>
+<text x="586.0" y="116" class="sv-fn">· salvarIDB</text>
+<text x="586.0" y="130" class="sv-fn">· lerIDB</text>
+<text x="586.0" y="144" class="sv-fn">· apagarIDB</text>
+<text x="586.0" y="158" class="sv-fn">· serializar</text>
+<text x="586.0" y="172" class="sv-fn">· persistir</text>
+<text x="586.0" y="186" class="sv-fn">· restaurarEstado</text>
+<text x="586.0" y="200" class="sv-fn">· lerChk</text>
+<text x="822" y="222" text-anchor="end" class="sv-ln">L 662–666</text>
+</g></a>
+<a href="#c4" class="sala"><g>
+<rect x="830" y="40" width="350" height="190" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<rect x="836" y="46" width="338" height="178" fill="none" stroke="#0083CA" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="852" cy="64" r="13" fill="#0083CA"/><text x="852" y="69" text-anchor="middle" class="sv-num">4</text>
+<text x="872" y="62" class="sv-sala">CASA DE MÁQUINAS</text>
+<text x="872" y="78" class="sv-sub">Pipeline aplicar()</text>
+<text x="846.0" y="102" class="sv-fn">· aplicar</text>
+<text x="1021.0" y="102" class="sv-fn">· calcMask</text>
+<text x="846.0" y="116" class="sv-fn">· construirArvore</text>
+<text x="1021.0" y="116" class="sv-fn">· profNecessaria</text>
+<text x="846.0" y="130" class="sv-fn">· achatar</text>
+<text x="1021.0" y="130" class="sv-fn">· analisar</text>
+<text x="846.0" y="144" class="sv-fn">· alertaHistorico</text>
+<text x="1021.0" y="144" class="sv-fn">· contextoAnalise</text>
+<text x="846.0" y="158" class="sv-fn">· calcLiquido</text>
+<text x="1021.0" y="158" class="sv-fn">· ordenarLinhas</text>
+<text x="1172" y="222" text-anchor="end" class="sv-ln">L 734–908</text>
+</g></a>
+<a href="#c5" class="sala"><g>
+<rect x="20" y="290" width="550" height="250" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="42" cy="314" r="13" fill="#0083CA"/><text x="42" y="319" text-anchor="middle" class="sv-num">5</text>
+<text x="62" y="312" class="sv-sala">SALÃO PRINCIPAL</text>
+<text x="62" y="328" class="sv-sub">Tabela dinâmica</text>
+<text x="36.0" y="352" class="sv-fn">· definirColunas</text>
+<text x="311.0" y="352" class="sv-fn">· renderCabecalho</text>
+<text x="36.0" y="366" class="sv-fn">· htmlLinha</text>
+<text x="311.0" y="366" class="sv-fn">· renderCorpo</text>
+<text x="36.0" y="380" class="sv-fn">· onScroll</text>
+<text x="311.0" y="380" class="sv-fn">· alternarSelecao</text>
+<text x="36.0" y="394" class="sv-fn">· renderSubtotalSelecao</text>
+<text x="311.0" y="394" class="sv-fn">· abrirFiltro</text>
+<text x="36.0" y="408" class="sv-fn">· renderPop</text>
+<text x="311.0" y="408" class="sv-fn">· setFiltro</text>
+<text x="36.0" y="422" class="sv-fn">· cartao</text>
+<text x="562" y="532" text-anchor="end" class="sv-ln">L 909–1096</text>
+</g></a>
+<a href="#c6" class="sala"><g>
+<rect x="570" y="290" width="260" height="125" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="592" cy="314" r="13" fill="#0083CA"/><text x="592" y="319" text-anchor="middle" class="sv-num">6</text>
+<text x="612" y="312" class="sv-sala">GABINETE</text>
+<text x="612" y="328" class="sv-sub">Critérios e Verbas Sonova</text>
+<text x="586.0" y="352" class="sv-fn">· abrirCriterios</text>
+<text x="586.0" y="366" class="sv-fn">· editarVerbasSonova</text>
+<text x="586.0" y="380" class="sv-fn">· normalizarVerbas</text>
+<text x="586.0" y="394" class="sv-fn">· codigoVerba</text>
+<text x="822" y="407" text-anchor="end" class="sv-ln">L 540–603</text>
+</g></a>
+<a href="#c7" class="sala"><g>
+<rect x="570" y="415" width="260" height="125" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="592" cy="439" r="13" fill="#0083CA"/><text x="592" y="444" text-anchor="middle" class="sv-num">7</text>
+<text x="612" y="437" class="sv-sala">SALA DE INSPEÇÃO</text>
+<text x="612" y="453" class="sv-sub">Qualidade da base</text>
+<text x="586.0" y="477" class="sv-fn">· montarQualidade</text>
+<text x="586.0" y="491" class="sv-fn">· montarComps</text>
+<text x="586.0" y="505" class="sv-fn">· montarCampos</text>
+<text x="586.0" y="519" class="sv-fn">· mudarCampos</text>
+<text x="822" y="532" text-anchor="end" class="sv-ln">L 1249–1284</text>
+</g></a>
+<a href="#c10" class="sala"><g>
+<rect x="830" y="290" width="160" height="250" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="852" cy="314" r="13" fill="#0083CA"/><text x="852" y="319" text-anchor="middle" class="sv-num">10</text>
+<text x="872" y="312" class="sv-sala">VARANDA</text>
+<text x="872" y="328" class="sv-sub">Checklist de validação</text>
+<text x="846.0" y="352" class="sv-fn sv-fn-s">· montarChecklist</text>
+<text x="846.0" y="366" class="sv-fn sv-fn-s">· atualizarChecklistComp</text>
+<text x="846.0" y="380" class="sv-fn sv-fn-s">· chaveChk</text>
+<text x="982" y="532" text-anchor="end" class="sv-ln">L 516–525</text>
+</g></a>
+<a href="#c11" class="sala"><g>
+<rect x="990" y="290" width="190" height="250" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="1012" cy="314" r="13" fill="#0083CA"/><text x="1012" y="319" text-anchor="middle" class="sv-num">11</text>
+<text x="1032" y="312" class="sv-sala">EXPEDIÇÃO</text>
+<text x="1032" y="328" class="sv-sub">Saídas</text>
+<text x="1006.0" y="352" class="sv-fn sv-fn-s">· matrizVisao</text>
+<text x="1006.0" y="366" class="sv-fn sv-fn-s">· exportarXlsx</text>
+<text x="1006.0" y="380" class="sv-fn sv-fn-s">· exportarCsv</text>
+<text x="1006.0" y="394" class="sv-fn sv-fn-s">· nomeArq</text>
+<text x="1006.0" y="408" class="sv-fn sv-fn-s">· window.print</text>
+<text x="1172" y="532" text-anchor="end" class="sv-ln">L 1608–1659</text>
+</g></a>
+<a href="#c8" class="sala"><g>
+<rect x="20" y="540" width="550" height="120" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="42" cy="564" r="13" fill="#0083CA"/><text x="42" y="569" text-anchor="middle" class="sv-num">8</text>
+<text x="62" y="562" class="sv-sala">ESCRITÓRIO DE INVESTIGAÇÃO</text>
+<text x="62" y="578" class="sv-sub">Detalhe da linha (duplo clique)</text>
+<text x="36.0" y="602" class="sv-fn">· detalhe</text>
+<text x="311.0" y="602" class="sv-fn">· renderDetalhe</text>
+<text x="36.0" y="616" class="sv-fn">· paginaDetalhe</text>
+<text x="311.0" y="616" class="sv-fn">· subtotalDetalhe</text>
+<text x="36.0" y="630" class="sv-fn">· exportarDetalheXlsx</text>
+<text x="311.0" y="630" class="sv-fn">· eventosDetalhe</text>
+<text x="36.0" y="644" class="sv-fn">· ativarOrdemAux</text>
+<text x="311.0" y="644" class="sv-fn">· ordenarAux</text>
+<text x="562" y="652" text-anchor="end" class="sv-ln">L 1302–1522</text>
+</g></a>
+<a href="#c9" class="sala"><g>
+<rect x="570" y="540" width="260" height="120" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="592" cy="564" r="13" fill="#0083CA"/><text x="592" y="569" text-anchor="middle" class="sv-num">9</text>
+<text x="612" y="562" class="sv-sala">LABORATÓRIO</text>
+<text x="612" y="578" class="sv-sub">Modo Teste</text>
+<text x="586.0" y="602" class="sv-fn">· rodarTeste</text>
+<text x="586.0" y="616" class="sv-fn">· TESTE</text>
+<text x="822" y="652" text-anchor="end" class="sv-ln">L 526–539</text>
+</g></a>
+<a href="#c12" class="sala"><g>
+<rect x="830" y="540" width="350" height="120" fill="#FFFFFF" stroke="#003C64" stroke-width="4"/>
+<circle cx="852" cy="564" r="13" fill="#0083CA"/><text x="852" y="569" text-anchor="middle" class="sv-num">12</text>
+<text x="872" y="562" class="sv-sala">QUADRO DE ENERGIA</text>
+<text x="872" y="578" class="sv-sub">Eventos e inicialização</text>
+<text x="846.0" y="602" class="sv-fn">· ligarEventos</text>
+<text x="1021.0" y="602" class="sv-fn">· ligarArrasto</text>
+<text x="846.0" y="616" class="sv-fn">· init</text>
+<text x="1172" y="652" text-anchor="end" class="sv-ln">L 1704–1838</text>
+</g></a>
+<rect x="265" y="120" width="10" height="40" fill="#fff"/>
+<rect x="565" y="120" width="10" height="40" fill="#fff"/>
+<rect x="825" y="120" width="10" height="40" fill="#fff"/>
+<rect x="120" y="226" width="40" height="8" fill="#fff"/>
+<rect x="420" y="226" width="40" height="8" fill="#fff"/>
+<rect x="680" y="226" width="40" height="8" fill="#fff"/>
+<rect x="980" y="226" width="40" height="8" fill="#fff"/>
+<rect x="120" y="286" width="40" height="8" fill="#fff"/>
+<rect x="680" y="286" width="40" height="8" fill="#fff"/>
+<rect x="890" y="286" width="40" height="8" fill="#fff"/>
+<rect x="1060" y="286" width="40" height="8" fill="#fff"/>
+<rect x="565" y="350" width="10" height="40" fill="#fff"/>
+<rect x="825" y="400" width="10" height="40" fill="#fff"/>
+<rect x="985" y="400" width="10" height="40" fill="#fff"/>
+<rect x="250" y="536" width="40" height="8" fill="#fff"/>
+<rect x="680" y="536" width="40" height="8" fill="#fff"/>
+<rect x="980" y="536" width="40" height="8" fill="#fff"/>
+<g stroke="#7D0041" stroke-width="2.5" fill="none" marker-end="url(#seta)" opacity=".85">
+<line x1="258" y1="200" x2="285" y2="200"/>
+<line x1="558" y1="200" x2="585" y2="200"/>
+<line x1="818" y1="200" x2="845" y2="200"/>
+<polyline points="1005,215 1005,240 300,240 300,300"/>
+</g>
+<g class="sv-leg"><rect x="20" y="676" width="14" height="10" fill="#fff" stroke="#003C64" stroke-width="2"/><text x="40" y="685">Cômodo = módulo (clique para ver a ficha)</text><line x1="290" y1="681" x2="320" y2="681" stroke="#7D0041" stroke-width="2.5" marker-end="url(#seta)"/><text x="328" y="685">Fluxo principal dos dados</text><rect x="520" y="676" width="14" height="10" fill="none" stroke="#0083CA" stroke-dasharray="3 2"/><text x="540" y="685">Coração: aplicar()</text><text x="700" y="685">Vão branco na parede = porta (dependência direta)</text></g>
+</svg></section>
+<section id="fichas"><h2>2. Fichas dos cômodos</h2><div class="fichas"><article class="ficha" id="c1"><div class="fh"><span class="nb">1</span><div><h3>Recepção · Importação da base</h3><small>Linhas 623–661 · 1523–1601</small></div></div>
+<p>Recebe .xlsx/.xlsb/.xlsm/.xls/.csv/.txt por arrastar ou botão; procura a aba “Relatório Valores Código de Fol”; se não achar, abre o seletor de aba. Gera o modelo de preenchimento (XLSX com Instruções e Exemplo, ou CSV).</p><div class="funcs"><code>lerArquivo</code><code>enviar</code><code>tratarMsg</code><code>progresso</code><code>falha</code><code>abrirModelo</code><code>modeloCabecalho</code><code>baixarModelo</code></div></article><article class="ficha" id="c2"><div class="fh"><span class="nb">2</span><div><h3>Cozinha · Web Worker (preparo da base)</h3><small>Linhas 299–501</small></div></div>
+<p>Lê o arquivo fora da thread da tela (com fallback na thread principal via new Function). Valida colunas obrigatórias, detecta competências “MMM/AA - Valor/Hora”, descarta cabeçalhos repetidos, converte números pt-BR, trata #N/D, deriva campos vazios e monta a base colunar codificada por dicionário.</p><div class="funcs"><code>processar</code><code>lerAba</code><code>montar</code><code>num</code><code>dataTxt</code><code>serialData</code><code>cpfValido</code><code>parseCSV</code><code>norm</code></div></article><article class="ficha" id="c3"><div class="fh"><span class="nb">3</span><div><h3>Despensa · Persistência</h3><small>Linhas 662–666 · 699–733 · 1285–1300</small></div></div>
+<p>IndexedDB “pvFolhaDB” guarda a última base (restaurada no init). localStorage “pvFolha.estado.v1” guarda a visão; o mesmo estado vai para o hash da URL (#v=) se tiver menos de 6.000 caracteres. Checklist salvo por competência em “pvFolha.checklist.&lt;MMM/AA&gt;”.</p><div class="funcs"><code>idb</code><code>salvarIDB</code><code>lerIDB</code><code>apagarIDB</code><code>serializar</code><code>persistir</code><code>restaurarEstado</code><code>lerChk</code></div></article><article class="ficha" id="c4"><div class="fh"><span class="nb">4</span><div><h3>Casa de máquinas · Pipeline aplicar()</h3><small>Linhas 734–908</small></div></div>
+<p>Coração do app. Toda interação chama aplicar(): máscara de filtros → árvore hierárquica agregada → lista achatada → análise de variação por linha → filtro Verify → ordenação → sincroniza seleção → Líquido → renderização → persistência.</p><div class="funcs"><code>aplicar</code><code>calcMask</code><code>construirArvore</code><code>profNecessaria</code><code>achatar</code><code>analisar</code><code>alertaHistorico</code><code>contextoAnalise</code><code>calcLiquido</code><code>ordenarLinhas</code></div></article><article class="ficha" id="c5"><div class="fh"><span class="nb">5</span><div><h3>Salão principal · Tabela dinâmica</h3><small>Linhas 909–1096 · 1097–1132 · 1176–1248</small></div></div>
+<p>Cabeçalho fixo com ordenação, funil e remoção de campo; linhas Líquido e Líquido s/ 9950; corpo virtualizado acima de 200 linhas; seleção cumulativa com subtotal no rodapé; filtros de página estilo Excel; cartão do colaborador quando Nome2/Matrícula2 tem um único valor.</p><div class="funcs"><code>definirColunas</code><code>renderCabecalho</code><code>htmlLinha</code><code>renderCorpo</code><code>onScroll</code><code>alternarSelecao</code><code>renderSubtotalSelecao</code><code>abrirFiltro</code><code>renderPop</code><code>setFiltro</code><code>cartao</code></div></article><article class="ficha" id="c6"><div class="fh"><span class="nb">6</span><div><h3>Gabinete · Critérios e Verbas Sonova</h3><small>Linhas 540–603 · 1133–1175</small></div></div>
+<p>Ajusta piso em R$ e piso % da materialidade do alerta. Mantém a lista editável de 36 códigos “Verbas Sonova” (zeros à esquerda ignorados na comparação).</p><div class="funcs"><code>abrirCriterios</code><code>editarVerbasSonova</code><code>normalizarVerbas</code><code>codigoVerba</code></div></article><article class="ficha" id="c7"><div class="fh"><span class="nb">7</span><div><h3>Sala de inspeção · Qualidade da base</h3><small>Linhas 1249–1284</small></div></div>
+<p>Mostra linhas lidas, descartadas, vazias, válidas, CPFs inválidos (dígito verificador), matrículas com mais de um nome, rescisão anterior à admissão, campos derivados e contagem de #N/D por coluna.</p><div class="funcs"><code>montarQualidade</code><code>montarComps</code><code>montarCampos</code><code>mudarCampos</code></div></article><article class="ficha" id="c8"><div class="fh"><span class="nb">8</span><div><h3>Escritório de investigação · Detalhe da linha (duplo clique)</h3><small>Linhas 1302–1522</small></div></div>
+<p>Modal de drill-down com os registros de origem da linha: paginação de 100, ordenação por coluna, seleção com soma, colunas visíveis persistidas e exportação Excel da seleção ou de todos.</p><div class="funcs"><code>detalhe</code><code>renderDetalhe</code><code>paginaDetalhe</code><code>subtotalDetalhe</code><code>exportarDetalheXlsx</code><code>eventosDetalhe</code><code>ativarOrdemAux</code><code>ordenarAux</code></div></article><article class="ficha" id="c9"><div class="fh"><span class="nb">9</span><div><h3>Laboratório · Modo Teste</h3><small>Linhas 526–539 · 1660–1703</small></div></div>
+<p>Aplica uma visão fixa (MENSAL, 1-PGTO/2-DESC, Modo Excel, 6 competências) para um colaborador de referência e compara célula a célula valores, Total, Perc%, Vlr, Or e Type com o resultado esperado.</p><div class="funcs"><code>rodarTeste</code><code>TESTE</code></div></article><article class="ficha" id="c10"><div class="fh"><span class="nb">10</span><div><h3>Varanda · Checklist de validação</h3><small>Linhas 516–525 · 1285–1300</small></div></div>
+<p>29 itens em 7 grupos (Cadastro, Ponto, Proventos, Descontos, Encargos/eSocial, Fechamento, Indicadores), marcados manualmente e salvos por competência.</p><div class="funcs"><code>montarChecklist</code><code>atualizarChecklistComp</code><code>chaveChk</code></div></article><article class="ficha" id="c11"><div class="fh"><span class="nb">11</span><div><h3>Expedição · Saídas</h3><small>Linhas 1608–1659</small></div></div>
+<p>Exporta exatamente a visão da tela (Líquido, cabeçalho, linhas, subtotal da seleção) em XLSX com autofiltro ou CSV “;” UTF-8 BOM; impressão A4 paisagem renderiza todas as linhas.</p><div class="funcs"><code>matrizVisao</code><code>exportarXlsx</code><code>exportarCsv</code><code>nomeArq</code><code>window.print</code></div></article><article class="ficha" id="c12"><div class="fh"><span class="nb">12</span><div><h3>Quadro de energia · Eventos e inicialização</h3><small>Linhas 1704–1838</small></div></div>
+<p>Liga todos os botões, atalhos (Esc), arrastar-e-soltar de arquivo e de campos, clique/duplo clique na tabela (290 ms para separar), impressão. init(): cria Worker, liga eventos, monta checklist e restaura a base do IndexedDB.</p><div class="funcs"><code>ligarEventos</code><code>ligarArrasto</code><code>init</code></div></article></div></section>
+<section id="fluxo"><h2>3. Fluxo dos dados</h2><p class="lead">Do arquivo à tela. Toda interação (filtro, campo, competência, ordenação, critério) volta ao passo 5.</p><div class="fluxo"><div class="passo"><span class="nb">1</span><b>Arquivo</b><span>Usuário arrasta ou importa o arquivo</span><code>lerArquivo → FileReader → enviar({tipo:&#x27;ler&#x27;})</code></div><div class="passo"><span class="nb">2</span><b>Worker</b><span>Lê, limpa, tipa e codifica</span><code>processar → lerAba → montar → post({tipo:&#x27;ok&#x27;})</code></div><div class="passo"><span class="nb">3</span><b>Carga</b><span>Base vira D; ranking de ordenação calculado</span><code>tratarMsg → carregarBase → calcRank → salvarIDB</code></div><div class="passo"><span class="nb">4</span><b>Estado</b><span>Visão restaurada (hash &gt; localStorage &gt; padrão)</span><code>restaurarEstado</code></div><div class="passo"><span class="nb">5</span><b>Filtro</b><span>Máscara por índice de dicionário</span><code>calcMask</code></div><div class="passo"><span class="nb">6</span><b>Agregação</b><span>Árvore pelos campos de linha</span><code>construirArvore → achatar</code></div><div class="passo"><span class="nb">7</span><b>Análise</b><span>Perc%, Vlr, Or, Desvio %, Type</span><code>analisar → alertaHistorico</code></div><div class="passo"><span class="nb">8</span><b>Líquido</b><span>PGTO − DESC; segunda linha sem 9950</span><code>calcLiquido</code></div><div class="passo"><span class="nb">9</span><b>Tela</b><span>Cabeçalho, corpo virtualizado, seleção</span><code>renderCabecalho → renderCorpo → renderSubtotalSelecao</code></div><div class="passo"><span class="nb">10</span><b>Memória</b><span>Estado salvo</span><code>persistir</code></div><div class="passo"><span class="nb">11</span><b>Saída</b><span>XLSX, CSV, impressão, detalhe</span><code>matrizVisao → exportarXlsx / exportarCsv</code></div></div></section>
+<section id="contratos"><h2>4. Contratos de dados</h2><p class="lead">O que entra, como fica guardado e onde. Mudar qualquer item aqui afeta vários cômodos.</p><table class="t "><thead><tr><th>Elemento</th><th>Definição</th><th>Onde</th></tr></thead><tbody><tr><td>Entrada — aba</td><td>“Relatório Valores Código de Fol” (comparação sem acento/caixa); se houver uma única aba, usa ela</td><td>Worker · lerAba</td></tr><tr><td>Entrada — colunas obrigatórias</td><td>Empresa, Matrícula, Nome, Código, Descrição, Processo</td><td>montar · faltam</td></tr><tr><td>Entrada — competências</td><td>Cabeçalhos “MMM/AA - Valor” (obrigatório) e “MMM/AA - Hora” (opcional); meses PT e EN</td><td>montar · comps</td></tr><tr><td>Entrada — campos texto (25)</td><td>Empresa…Expense em CAMPOS_TXT; CPF/CPFTxt normalizados para 11 dígitos</td><td>CAMPOS_TXT</td></tr><tr><td>D.dicts / D.codes</td><td>Por campo: lista de valores únicos + Int32Array com o índice de cada linha</td><td>montar · cod()</td></tr><tr><td>D.val / D.hora</td><td>Float64Array por competência; vazio soma como 0</td><td>montar</td></tr><tr><td>D.temValor</td><td>Booleano por competência: a coluna inteira teve ao menos um valor informado</td><td>montar · carregarBase</td></tr><tr><td>D.total / D.salario</td><td>Total da origem ou soma das 6 últimas competências; Salário da origem</td><td>montar</td></tr><tr><td>D.qual</td><td>Indicadores de qualidade da carga</td><td>montar · montarQualidade</td></tr><tr><td>S (estado da visão)</td><td>filtros, campos, compsVis, hora, sub, rep, excel, prof, abertos, soVerify, sonova, verbasSonova, detOcultas, analiseOculta, ordem, criterio</td><td>Estado · serializar</td></tr><tr><td>IndexedDB</td><td>Banco pvFolhaDB · store base · chave atual</td><td>salvarIDB / lerIDB</td></tr><tr><td>localStorage</td><td>pvFolha.estado.v1 (visão) · pvFolha.checklist.&lt;MMM/AA&gt; (checklist)</td><td>persistir / lerChk</td></tr><tr><td>URL</td><td>#v=&lt;estado JSON&gt; quando menor que 6.000 caracteres</td><td>persistir</td></tr></tbody></table></section>
+<section id="regras"><h2>5. Regras de negócio</h2><table class="t "><thead><tr><th>Regra</th><th>Comportamento</th><th>Onde</th></tr></thead><tbody><tr><td>Clas.1 derivada</td><td>PGTO→1-PGTO, DESC→2-DESC, OUTRO→3-OUTRO, PROV→4-PROV, BASE→5-BASE, ENCAR→6-ENCAR quando Clas.1 vier vazia</td><td>Worker · MAPA_CLAS</td></tr><tr><td>Filtro derivado</td><td>“in” se a soma das competências, exceto a primeira, for diferente de zero; senão “out”</td><td>Worker · montar</td></tr><tr><td>Total derivado</td><td>Se não houver Total na origem, soma das 6 últimas competências da base</td><td>Worker · montar</td></tr><tr><td>Expense / Nome2 / Matrícula2</td><td>Copiam Empresa / Nome / Matrícula quando vazios</td><td>Worker · montar</td></tr><tr><td>Visão padrão</td><td>Processo = MENSAL; Clas.1 = 1-PGTO e 2-DESC; primeira competência + 5 últimas</td><td>FILTROS_PADRAO · compsPadrao</td></tr><tr><td>Líquido</td><td>Soma 1-PGTO menos soma 2-DESC das linhas filtradas</td><td>calcLiquido</td></tr><tr><td>Líquido s/ 9950</td><td>Líquido menos a verba 9950, que respeita filtros de página e Processo mas ignora Clas.1, Clas.-, Código e Descrição</td><td>calcLiquido</td></tr><tr><td>Perc% e Vlr</td><td>Comparam os dois últimos meses visíveis; Vlr arredondado a 0 casas; base zero = “Novo” ou “Sem variação” (Modo Excel: −1)</td><td>analisar</td></tr><tr><td>Desvio % e Type (padrão)</td><td>Último mês visível contra a mediana de até 12 meses anteriores da base (inclusive ocultos), exigindo pelo menos 6; Z modificado |Z| &gt; 3,5 ou faixa histórica quando MAD = 0</td><td>alertaHistorico</td></tr><tr><td>Materialidade do Verify</td><td>Diferença em R$ ≥ maior entre piso R$ (padrão 100) e piso % da mediana (padrão 5%); se fora do padrão e abaixo do limite = “Abaixo do limite”</td><td>alertaHistorico · CRITERIO_PADRAO</td></tr><tr><td>Estados do Type</td><td>Verify · Done · Abaixo do limite · Hist. insuficiente · Sem dados no mês</td><td>alertaHistorico</td></tr><tr><td>Modo Excel</td><td>Média e desvio-padrão populacional dos até 5 meses visíveis anteriores; Verify se |atual − média| &gt; DP</td><td>analisar</td></tr><tr><td>Verbas Sonova</td><td>Filtro opcional por 36 códigos editáveis; comparação sem zeros à esquerda</td><td>VERBAS_SONOVA_PADRAO · calcMask</td></tr><tr><td>Sincronia Nome2 ↔ Matrícula2</td><td>Filtrar um ajusta o outro</td><td>setFiltro</td></tr></tbody></table></section>
+<section id="extensao"><h2>6. Onde mexer para evoluir</h2><table class="t "><thead><tr><th>Quero…</th><th>Onde alterar</th><th>Atenção</th></tr></thead><tbody><tr><td>Nova coluna de origem como campo de linha</td><td>Adicionar em CAMPOS_TXT (Worker) e em CAMPOS_DISP; largura opcional em LARG</td><td>Base salva no IndexedDB não terá o campo; reimportar</td></tr><tr><td>Novo filtro de página</td><td>Adicionar o nome em FILTROS_PAGINA (o campo precisa existir em CAMPOS_TXT)</td><td>Estado salvo continua válido</td></tr><tr><td>Nova coluna de análise</td><td>Calcular em analisar() / alertaHistorico(); declarar em definirColunas(); renderizar em htmlLinha(); exportar em matrizVisao()</td><td>Conferir Modo Excel e Modo Teste</td></tr><tr><td>Novo critério de alerta</td><td>Alterar alertaHistorico() e o texto de abrirCriterios(); campos novos em S.criterio e na validação de restaurarEstado()</td><td>Rodar Modo Teste e comparar antes/depois</td></tr><tr><td>Novo processo na ordenação</td><td>Incluir código em ORDEM_PROC</td><td>Só afeta a ordem</td></tr><tr><td>Nova classificação</td><td>Incluir em MAPA_CLAS (Worker); revisar calcLiquido se entrar no líquido</td><td>Impacta Líquido</td></tr><tr><td>Novo item de checklist</td><td>Incluir em CHECKLIST e trocar o “29” fixo em atualizarChecklistComp() e no HTML</td><td>Ids i0…iN mudam de posição se inserir no meio</td></tr><tr><td>Nova exportação</td><td>Reaproveitar matrizVisao() (já é exatamente a visão da tela)</td><td>Nenhum</td></tr><tr><td>Novo formato de entrada</td><td>Novo ramo em processar() devolvendo uma matriz de linhas para montar()</td><td>montar() é o contrato único</td></tr><tr><td>Novo modal</td><td>abrirModal(titulo, html); tabelas com cabeçalho TH ganham ordenação automática por ativarOrdemAux()</td><td>Nenhum</td></tr></tbody></table></section>
+<section id="dividas"><h2>7. Dívidas e riscos observados no código</h2>
+<table class="t "><thead><tr><th>Prioridade</th><th>Item</th><th>Evidência no código</th><th>Recomendação</th></tr></thead><tbody><tr><td class='p-Alta'>Alta</td><td>Dado pessoal real no código</td><td>TESTE.nome contém o nome de uma colaboradora e valores dela</td><td>Mover o caso de teste para arquivo JSON externo ou usar dado fictício (LGPD)</td></tr><tr><td class='p-Alta'>Alta</td><td>SheetJS sem versão fixa</td><td>Script e Worker usam “xlsx-latest” da CDN</td><td>Fixar versão; avaliar cópia local para uso offline</td></tr><tr><td class='p-Média'>Média</td><td>Base salva sem versão de esquema</td><td>IndexedDB guarda D sem campo de versão; só temValor tem migração implícita</td><td>Criar D.schema e migrar em carregarBase()</td></tr><tr><td class='p-Média'>Média</td><td>Total de checklist fixo</td><td>“29” aparece no HTML e em atualizarChecklistComp()</td><td>Calcular a partir de CHECKLIST</td></tr><tr><td class='p-Média'>Média</td><td>temValor por competência, não por linha</td><td>Mês em que alguma linha tem valor conta como histórico para todas as linhas</td><td>Documentar como premissa ou evoluir para presença por linha</td></tr><tr><td class='p-Média'>Média</td><td>Exportação sem padrão Calibri Light 8pt</td><td>SheetJS Community não grava estilos de fonte</td><td>Aceitar como limite ou usar biblioteca com estilo</td></tr><tr><td class='p-Baixa'>Baixa</td><td>Modo escuro vazio</td><td>Bloco prefers-color-scheme sem regras (decisão: fundo branco corporativo)</td><td>Manter documentado</td></tr><tr><td class='p-Baixa'>Baixa</td><td>Arquivo único de 1.838 linhas</td><td>Worker, regras, tela e eventos no mesmo arquivo</td><td>Manter single-file, mas preservar as seções numeradas desta planta</td></tr><tr><td class='p-Baixa'>Baixa</td><td>alert() em erros</td><td>falha() usa alert</td><td>Trocar por aviso na própria tela</td></tr></tbody></table></section>
+<section id="roadmap"><h2>8. Roadmap sugerido</h2><p class="lead">Recomendação em ondas (Pareto: fundação antes de funcionalidade). Não são decisões aprovadas.</p><table class="t "><thead><tr><th>Onda</th><th>Evolução</th><th>Cômodo</th><th>Por quê</th></tr></thead><tbody><tr><td>Fundação</td><td>Remover dado real do Modo Teste</td><td>Laboratório</td><td>LGPD e compartilhamento seguro do arquivo</td></tr><tr><td>Fundação</td><td>Fixar versão do SheetJS</td><td>Recepção · Cozinha</td><td>Evita quebra silenciosa por atualização externa</td></tr><tr><td>Fundação</td><td>Versão de esquema na base salva</td><td>Despensa</td><td>Permite evoluir campos sem reimportar às cegas</td></tr><tr><td>Fundação</td><td>Arquivo CHANGELOG e número de versão no rodapé</td><td>Quadro de energia</td><td>Rastreabilidade das evoluções</td></tr><tr><td>Valor</td><td>Checklist ligado a evidências da base (ex.: Verify zerado, CPFs válidos)</td><td>Varanda</td><td>Checklist deixa de ser só manual</td></tr><tr><td>Valor</td><td>Exportar lista de Verify com motivo (detalhe do alerta)</td><td>Expedição</td><td>Vira pauta de conferência</td></tr><tr><td>Valor</td><td>Comparar duas bases (folha prévia × final)</td><td>Cozinha · Casa de máquinas</td><td>Conferência pré e pós-fechamento</td></tr><tr><td>Expansão</td><td>Cruzamento com Relação de Ativos / admissões e garantias</td><td>Cozinha</td><td>Detecta variável fora da carta oferta</td></tr><tr><td>Expansão</td><td>Gráfico de dispersão com linha de tendência por verba</td><td>Escritório de investigação</td><td>Padrão visual de anomalia já usado em outras ferramentas</td></tr></tbody></table></section>
+<section id="protocolo"><h2>9. Protocolo de evolução (regressão)</h2><table class="t "><thead><tr><th>Passo</th><th>Ação</th><th>Critério de aceite</th></tr></thead><tbody><tr><td>1</td><td>Partir da última versão aprovada por Anderson</td><td>Arquivo anexado é a fonte de verdade</td></tr><tr><td>2</td><td>Localizar o cômodo afetado nesta planta</td><td>Alterar apenas o escopo pedido</td></tr><tr><td>3</td><td>Rodar o botão ✔ Teste antes e depois</td><td>Resultado esperado: todas as linhas OK</td></tr><tr><td>4</td><td>Conferir Líquido e Líquido s/ 9950 de uma competência conhecida</td><td>Mesmo valor antes e depois</td></tr><tr><td>5</td><td>Conferir Qualidade da base com o mesmo arquivo</td><td>Mesmas contagens</td></tr><tr><td>6</td><td>Exportar XLSX e CSV e comparar com a tela</td><td>Mesmas linhas e totais</td></tr><tr><td>7</td><td>Reabrir o navegador e confirmar restauração da base e da visão</td><td>IndexedDB e localStorage íntegros</td></tr><tr><td>8</td><td>Registrar no CHANGELOG o que mudou, o que foi testado e o que não foi</td><td>Honestidade de teste</td></tr></tbody></table></section>
+<section id="limites"><h2>10. Limites desta planta</h2><div class="aviso"><ul><li>Esta planta foi montada por leitura estática do index.html anexado. O código não foi executado nesta análise e nenhuma base real foi carregada.</li><li>Faixas de linhas referem-se ao arquivo de 1.838 linhas recebido em 06/12/2026; mudam a cada edição.</li><li>Riscos e roadmap são recomendações minhas, não decisões já aprovadas.</li><li>Não verifiquei se a versão anexada é a mesma publicada ou em uso pela equipe.</li></ul></div></section>
+</main>
+<footer>Anderson Souza · Conferência de Holerite – RH/DP Sonova Brasil</footer>
+<script type="text/plain" id="mdsrc"># Planta Baixa — Conferência de Holerite · Tabela Dinâmica da Folha
+
+Versão do documento: 1.0 · 06/12/2026 · Fonte: index.html (1.838 linhas) — Conferência de Holerite · Tabela Dinâmica da Folha
+
+## 1. Planta (cômodos = módulos)
+
+```
++-----------+--------------+-------------+--------------------------+
+| 1 Recepção| 2 Cozinha    | 3 Despensa  | 4 Casa de máquinas       |
+| Importação| Web Worker   | Persistência| aplicar() — pipeline     |
++-----+-----+------+-------+------+------+------------+-------------+
+|      CORREDOR DE DADOS:  D (base colunar)  ·  S (estado da visão)  |
++------------------------------+-------------+--------+-------------+
+| 5 Salão principal            | 6 Gabinete  | 10     | 11          |
+| Tabela dinâmica              +-------------+ Varanda| Expedição   |
+|                              | 7 Inspeção  | Check- | Saídas      |
++------------------------------+-------------+ list   +-------------+
+| 8 Escritório — Detalhe       | 9 Laborat.  | 12 Quadro de energia |
++------------------------------+-------------+----------------------+
+```
+
+## 2. Fichas dos cômodos
+
+| Nº | Cômodo | Módulo | Linhas | Funções | Responsabilidade |
+|---|---|---|---|---|---|
+| 1 | Recepção | Importação da base | 623–661 · 1523–1601 | lerArquivo, enviar, tratarMsg, progresso, falha, abrirModelo, modeloCabecalho, baixarModelo | Recebe .xlsx/.xlsb/.xlsm/.xls/.csv/.txt por arrastar ou botão; procura a aba “Relatório Valores Código de Fol”; se não achar, abre o seletor de aba. Gera o modelo de preenchimento (XLSX com Instruções e Exemplo, ou CSV). |
+| 2 | Cozinha | Web Worker (preparo da base) | 299–501 | processar, lerAba, montar, num, dataTxt, serialData, cpfValido, parseCSV, norm | Lê o arquivo fora da thread da tela (com fallback na thread principal via new Function). Valida colunas obrigatórias, detecta competências “MMM/AA - Valor/Hora”, descarta cabeçalhos repetidos, converte números pt-BR, trata #N/D, deriva campos vazios e monta a base colunar codificada por dicionário. |
+| 3 | Despensa | Persistência | 662–666 · 699–733 · 1285–1300 | idb, salvarIDB, lerIDB, apagarIDB, serializar, persistir, restaurarEstado, lerChk | IndexedDB “pvFolhaDB” guarda a última base (restaurada no init). localStorage “pvFolha.estado.v1” guarda a visão; o mesmo estado vai para o hash da URL (#v=) se tiver menos de 6.000 caracteres. Checklist salvo por competência em “pvFolha.checklist.<MMM/AA>”. |
+| 4 | Casa de máquinas | Pipeline aplicar() | 734–908 | aplicar, calcMask, construirArvore, profNecessaria, achatar, analisar, alertaHistorico, contextoAnalise, calcLiquido, ordenarLinhas | Coração do app. Toda interação chama aplicar(): máscara de filtros → árvore hierárquica agregada → lista achatada → análise de variação por linha → filtro Verify → ordenação → sincroniza seleção → Líquido → renderização → persistência. |
+| 5 | Salão principal | Tabela dinâmica | 909–1096 · 1097–1132 · 1176–1248 | definirColunas, renderCabecalho, htmlLinha, renderCorpo, onScroll, alternarSelecao, renderSubtotalSelecao, abrirFiltro, renderPop, setFiltro, cartao | Cabeçalho fixo com ordenação, funil e remoção de campo; linhas Líquido e Líquido s/ 9950; corpo virtualizado acima de 200 linhas; seleção cumulativa com subtotal no rodapé; filtros de página estilo Excel; cartão do colaborador quando Nome2/Matrícula2 tem um único valor. |
+| 6 | Gabinete | Critérios e Verbas Sonova | 540–603 · 1133–1175 | abrirCriterios, editarVerbasSonova, normalizarVerbas, codigoVerba | Ajusta piso em R$ e piso % da materialidade do alerta. Mantém a lista editável de 36 códigos “Verbas Sonova” (zeros à esquerda ignorados na comparação). |
+| 7 | Sala de inspeção | Qualidade da base | 1249–1284 | montarQualidade, montarComps, montarCampos, mudarCampos | Mostra linhas lidas, descartadas, vazias, válidas, CPFs inválidos (dígito verificador), matrículas com mais de um nome, rescisão anterior à admissão, campos derivados e contagem de #N/D por coluna. |
+| 8 | Escritório de investigação | Detalhe da linha (duplo clique) | 1302–1522 | detalhe, renderDetalhe, paginaDetalhe, subtotalDetalhe, exportarDetalheXlsx, eventosDetalhe, ativarOrdemAux, ordenarAux | Modal de drill-down com os registros de origem da linha: paginação de 100, ordenação por coluna, seleção com soma, colunas visíveis persistidas e exportação Excel da seleção ou de todos. |
+| 9 | Laboratório | Modo Teste | 526–539 · 1660–1703 | rodarTeste, TESTE | Aplica uma visão fixa (MENSAL, 1-PGTO/2-DESC, Modo Excel, 6 competências) para um colaborador de referência e compara célula a célula valores, Total, Perc%, Vlr, Or e Type com o resultado esperado. |
+| 10 | Varanda | Checklist de validação | 516–525 · 1285–1300 | montarChecklist, atualizarChecklistComp, chaveChk | 29 itens em 7 grupos (Cadastro, Ponto, Proventos, Descontos, Encargos/eSocial, Fechamento, Indicadores), marcados manualmente e salvos por competência. |
+| 11 | Expedição | Saídas | 1608–1659 | matrizVisao, exportarXlsx, exportarCsv, nomeArq, window.print | Exporta exatamente a visão da tela (Líquido, cabeçalho, linhas, subtotal da seleção) em XLSX com autofiltro ou CSV “;” UTF-8 BOM; impressão A4 paisagem renderiza todas as linhas. |
+| 12 | Quadro de energia | Eventos e inicialização | 1704–1838 | ligarEventos, ligarArrasto, init | Liga todos os botões, atalhos (Esc), arrastar-e-soltar de arquivo e de campos, clique/duplo clique na tabela (290 ms para separar), impressão. init(): cria Worker, liga eventos, monta checklist e restaura a base do IndexedDB. |
+
+## 3. Fluxo dos dados
+
+| Passo | Etapa | O que acontece | Funções |
+|---|---|---|---|
+| 1 | Arquivo | Usuário arrasta ou importa o arquivo | lerArquivo → FileReader → enviar({tipo:'ler'}) |
+| 2 | Worker | Lê, limpa, tipa e codifica | processar → lerAba → montar → post({tipo:'ok'}) |
+| 3 | Carga | Base vira D; ranking de ordenação calculado | tratarMsg → carregarBase → calcRank → salvarIDB |
+| 4 | Estado | Visão restaurada (hash > localStorage > padrão) | restaurarEstado |
+| 5 | Filtro | Máscara por índice de dicionário | calcMask |
+| 6 | Agregação | Árvore pelos campos de linha | construirArvore → achatar |
+| 7 | Análise | Perc%, Vlr, Or, Desvio %, Type | analisar → alertaHistorico |
+| 8 | Líquido | PGTO − DESC; segunda linha sem 9950 | calcLiquido |
+| 9 | Tela | Cabeçalho, corpo virtualizado, seleção | renderCabecalho → renderCorpo → renderSubtotalSelecao |
+| 10 | Memória | Estado salvo | persistir |
+| 11 | Saída | XLSX, CSV, impressão, detalhe | matrizVisao → exportarXlsx / exportarCsv |
+
+## 4. Contratos de dados
+
+| Elemento | Definição | Onde |
+|---|---|---|
+| Entrada — aba | “Relatório Valores Código de Fol” (comparação sem acento/caixa); se houver uma única aba, usa ela | Worker · lerAba |
+| Entrada — colunas obrigatórias | Empresa, Matrícula, Nome, Código, Descrição, Processo | montar · faltam |
+| Entrada — competências | Cabeçalhos “MMM/AA - Valor” (obrigatório) e “MMM/AA - Hora” (opcional); meses PT e EN | montar · comps |
+| Entrada — campos texto (25) | Empresa…Expense em CAMPOS_TXT; CPF/CPFTxt normalizados para 11 dígitos | CAMPOS_TXT |
+| D.dicts / D.codes | Por campo: lista de valores únicos + Int32Array com o índice de cada linha | montar · cod() |
+| D.val / D.hora | Float64Array por competência; vazio soma como 0 | montar |
+| D.temValor | Booleano por competência: a coluna inteira teve ao menos um valor informado | montar · carregarBase |
+| D.total / D.salario | Total da origem ou soma das 6 últimas competências; Salário da origem | montar |
+| D.qual | Indicadores de qualidade da carga | montar · montarQualidade |
+| S (estado da visão) | filtros, campos, compsVis, hora, sub, rep, excel, prof, abertos, soVerify, sonova, verbasSonova, detOcultas, analiseOculta, ordem, criterio | Estado · serializar |
+| IndexedDB | Banco pvFolhaDB · store base · chave atual | salvarIDB / lerIDB |
+| localStorage | pvFolha.estado.v1 (visão) · pvFolha.checklist.<MMM/AA> (checklist) | persistir / lerChk |
+| URL | #v=<estado JSON> quando menor que 6.000 caracteres | persistir |
+
+## 5. Regras de negócio
+
+| Regra | Comportamento | Onde |
+|---|---|---|
+| Clas.1 derivada | PGTO→1-PGTO, DESC→2-DESC, OUTRO→3-OUTRO, PROV→4-PROV, BASE→5-BASE, ENCAR→6-ENCAR quando Clas.1 vier vazia | Worker · MAPA_CLAS |
+| Filtro derivado | “in” se a soma das competências, exceto a primeira, for diferente de zero; senão “out” | Worker · montar |
+| Total derivado | Se não houver Total na origem, soma das 6 últimas competências da base | Worker · montar |
+| Expense / Nome2 / Matrícula2 | Copiam Empresa / Nome / Matrícula quando vazios | Worker · montar |
+| Visão padrão | Processo = MENSAL; Clas.1 = 1-PGTO e 2-DESC; primeira competência + 5 últimas | FILTROS_PADRAO · compsPadrao |
+| Líquido | Soma 1-PGTO menos soma 2-DESC das linhas filtradas | calcLiquido |
+| Líquido s/ 9950 | Líquido menos a verba 9950, que respeita filtros de página e Processo mas ignora Clas.1, Clas.-, Código e Descrição | calcLiquido |
+| Perc% e Vlr | Comparam os dois últimos meses visíveis; Vlr arredondado a 0 casas; base zero = “Novo” ou “Sem variação” (Modo Excel: −1) | analisar |
+| Desvio % e Type (padrão) | Último mês visível contra a mediana de até 12 meses anteriores da base (inclusive ocultos), exigindo pelo menos 6; Z modificado \|Z\| > 3,5 ou faixa histórica quando MAD = 0 | alertaHistorico |
+| Materialidade do Verify | Diferença em R$ ≥ maior entre piso R$ (padrão 100) e piso % da mediana (padrão 5%); se fora do padrão e abaixo do limite = “Abaixo do limite” | alertaHistorico · CRITERIO_PADRAO |
+| Estados do Type | Verify · Done · Abaixo do limite · Hist. insuficiente · Sem dados no mês | alertaHistorico |
+| Modo Excel | Média e desvio-padrão populacional dos até 5 meses visíveis anteriores; Verify se \|atual − média\| > DP | analisar |
+| Verbas Sonova | Filtro opcional por 36 códigos editáveis; comparação sem zeros à esquerda | VERBAS_SONOVA_PADRAO · calcMask |
+| Sincronia Nome2 ↔ Matrícula2 | Filtrar um ajusta o outro | setFiltro |
+
+## 6. Onde mexer para evoluir
+
+| Quero… | Onde alterar | Atenção |
+|---|---|---|
+| Nova coluna de origem como campo de linha | Adicionar em CAMPOS_TXT (Worker) e em CAMPOS_DISP; largura opcional em LARG | Base salva no IndexedDB não terá o campo; reimportar |
+| Novo filtro de página | Adicionar o nome em FILTROS_PAGINA (o campo precisa existir em CAMPOS_TXT) | Estado salvo continua válido |
+| Nova coluna de análise | Calcular em analisar() / alertaHistorico(); declarar em definirColunas(); renderizar em htmlLinha(); exportar em matrizVisao() | Conferir Modo Excel e Modo Teste |
+| Novo critério de alerta | Alterar alertaHistorico() e o texto de abrirCriterios(); campos novos em S.criterio e na validação de restaurarEstado() | Rodar Modo Teste e comparar antes/depois |
+| Novo processo na ordenação | Incluir código em ORDEM_PROC | Só afeta a ordem |
+| Nova classificação | Incluir em MAPA_CLAS (Worker); revisar calcLiquido se entrar no líquido | Impacta Líquido |
+| Novo item de checklist | Incluir em CHECKLIST e trocar o “29” fixo em atualizarChecklistComp() e no HTML | Ids i0…iN mudam de posição se inserir no meio |
+| Nova exportação | Reaproveitar matrizVisao() (já é exatamente a visão da tela) | Nenhum |
+| Novo formato de entrada | Novo ramo em processar() devolvendo uma matriz de linhas para montar() | montar() é o contrato único |
+| Novo modal | abrirModal(titulo, html); tabelas com cabeçalho TH ganham ordenação automática por ativarOrdemAux() | Nenhum |
+
+## 7. Dívidas e riscos observados
+
+| Prioridade | Item | Evidência no código | Recomendação |
+|---|---|---|---|
+| Alta | Dado pessoal real no código | TESTE.nome contém o nome de uma colaboradora e valores dela | Mover o caso de teste para arquivo JSON externo ou usar dado fictício (LGPD) |
+| Alta | SheetJS sem versão fixa | Script e Worker usam “xlsx-latest” da CDN | Fixar versão; avaliar cópia local para uso offline |
+| Média | Base salva sem versão de esquema | IndexedDB guarda D sem campo de versão; só temValor tem migração implícita | Criar D.schema e migrar em carregarBase() |
+| Média | Total de checklist fixo | “29” aparece no HTML e em atualizarChecklistComp() | Calcular a partir de CHECKLIST |
+| Média | temValor por competência, não por linha | Mês em que alguma linha tem valor conta como histórico para todas as linhas | Documentar como premissa ou evoluir para presença por linha |
+| Média | Exportação sem padrão Calibri Light 8pt | SheetJS Community não grava estilos de fonte | Aceitar como limite ou usar biblioteca com estilo |
+| Baixa | Modo escuro vazio | Bloco prefers-color-scheme sem regras (decisão: fundo branco corporativo) | Manter documentado |
+| Baixa | Arquivo único de 1.838 linhas | Worker, regras, tela e eventos no mesmo arquivo | Manter single-file, mas preservar as seções numeradas desta planta |
+| Baixa | alert() em erros | falha() usa alert | Trocar por aviso na própria tela |
+
+## 8. Roadmap sugerido (recomendação, não aprovado)
+
+| Onda | Evolução | Cômodo | Por quê |
+|---|---|---|---|
+| Fundação | Remover dado real do Modo Teste | Laboratório | LGPD e compartilhamento seguro do arquivo |
+| Fundação | Fixar versão do SheetJS | Recepção · Cozinha | Evita quebra silenciosa por atualização externa |
+| Fundação | Versão de esquema na base salva | Despensa | Permite evoluir campos sem reimportar às cegas |
+| Fundação | Arquivo CHANGELOG e número de versão no rodapé | Quadro de energia | Rastreabilidade das evoluções |
+| Valor | Checklist ligado a evidências da base (ex.: Verify zerado, CPFs válidos) | Varanda | Checklist deixa de ser só manual |
+| Valor | Exportar lista de Verify com motivo (detalhe do alerta) | Expedição | Vira pauta de conferência |
+| Valor | Comparar duas bases (folha prévia × final) | Cozinha · Casa de máquinas | Conferência pré e pós-fechamento |
+| Expansão | Cruzamento com Relação de Ativos / admissões e garantias | Cozinha | Detecta variável fora da carta oferta |
+| Expansão | Gráfico de dispersão com linha de tendência por verba | Escritório de investigação | Padrão visual de anomalia já usado em outras ferramentas |
+
+## 9. Protocolo de evolução (regressão)
+
+| Passo | Ação | Critério de aceite |
+|---|---|---|
+| 1 | Partir da última versão aprovada por Anderson | Arquivo anexado é a fonte de verdade |
+| 2 | Localizar o cômodo afetado nesta planta | Alterar apenas o escopo pedido |
+| 3 | Rodar o botão ✔ Teste antes e depois | Resultado esperado: todas as linhas OK |
+| 4 | Conferir Líquido e Líquido s/ 9950 de uma competência conhecida | Mesmo valor antes e depois |
+| 5 | Conferir Qualidade da base com o mesmo arquivo | Mesmas contagens |
+| 6 | Exportar XLSX e CSV e comparar com a tela | Mesmas linhas e totais |
+| 7 | Reabrir o navegador e confirmar restauração da base e da visão | IndexedDB e localStorage íntegros |
+| 8 | Registrar no CHANGELOG o que mudou, o que foi testado e o que não foi | Honestidade de teste |
+
+## 10. Limites desta planta
+
+- Esta planta foi montada por leitura estática do index.html anexado. O código não foi executado nesta análise e nenhuma base real foi carregada.
+- Faixas de linhas referem-se ao arquivo de 1.838 linhas recebido em 06/12/2026; mudam a cada edição.
+- Riscos e roadmap são recomendações minhas, não decisões já aprovadas.
+- Não verifiquei se a versão anexada é a mesma publicada ou em uso pela equipe.
+
+Anderson Souza · RH/DP Sonova Brasil
+</script>
+<script>
+(function(){
+  // ordenação: 1º clique crescente, 2º decrescente
+  document.querySelectorAll('table.t').forEach(function(t){
+    t.querySelectorAll('th').forEach(function(th,i){
+      th.addEventListener('click',function(){
+        var asc = th.dataset.d!=='asc'; t.querySelectorAll('th').forEach(function(x){x.dataset.d='';x.textContent=x.textContent.replace(/ [▲▼]$/,'');});
+        th.dataset.d = asc?'asc':'desc'; th.textContent += asc?' ▲':' ▼';
+        var tb=t.tBodies[0], rows=[].slice.call(tb.rows);
+        rows.sort(function(a,b){var x=a.cells[i].textContent,y=b.cells[i].textContent;return (asc?1:-1)*x.localeCompare(y,'pt-BR',{numeric:true});});
+        rows.forEach(function(r){tb.appendChild(r);});
+      });
+    });
+  });
+  // download do próprio arquivo
+  document.getElementById('btnBaixar').addEventListener('click',function(){
+    var doc='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));
+    a.download='Planta_Baixa_Conferencia_Holerite_v1.0.html';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  });
+  document.getElementById('btnMd').addEventListener('click',function(){
+    var md=document.getElementById('mdsrc').textContent;
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+md],{type:'text/markdown;charset=utf-8'}));
+    a.download='ARQUITETURA_Conferencia_Holerite.md';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  });
+})();
+</script>
+</body></html>
