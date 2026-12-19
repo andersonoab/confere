@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conferência de Holerite – Tabela Dinâmica da Folha | Sonova</title>
@@ -134,6 +134,12 @@ th.drag-sobre{box-shadow:inset 3px 0 0 var(--azul)}
 #formSonova textarea:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
 #sonovaErro{color:#A32020;font-size:12px;margin:5px 0}
 #sonovaErro:empty{display:none}
+#formMassa{width:min(620px,86vw)}
+#formMassa textarea{display:block;width:100%;min-height:120px;margin:6px 0;resize:vertical;border:1px solid var(--borda);border-radius:4px;padding:8px;font:inherit}
+#formMassa textarea:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+#massaErro{color:#A32020;font-size:12px;margin:5px 0}
+#massaErro:empty{display:none}
+.massa-lista{display:block;width:100%;min-height:60px;max-height:160px;margin:4px 0;border:1px solid var(--borda);border-radius:4px;padding:6px;font:inherit;font-size:12px;resize:vertical}
 .det-soma{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#E8F3FA;color:var(--azulEsc);padding:8px;margin:6px 0}
 .det-soma span{border-left:1px solid #A7C8D9;padding-left:8px}
 .tt tr[data-det-id]{cursor:pointer}
@@ -230,6 +236,7 @@ th.drag-sobre{box-shadow:inset 3px 0 0 var(--azul)}
       <button type="button" class="b-aux" id="btnLimpar">Limpar filtros</button>
       <button type="button" class="b-aux" id="btnSonova" aria-pressed="false">Verbas Sonova</button>
       <button type="button" class="b-aux" id="btnEditarSonova" aria-label="Editar lista Verbas Sonova">Editar verbas</button>
+      <button type="button" class="b-aux" id="btnMassaMat" title="Colar várias matrículas separadas por vírgula">Filtro em massa (matrículas)</button>
       <button type="button" class="b-sec" id="btnExpandir">Expandir tudo</button>
       <button type="button" class="b-sec" id="btnRecolher">Recolher até Descrição</button>
       <button type="button" class="cont-verify" id="btnVerify">0 verbas para verificar</button>
@@ -1173,6 +1180,99 @@ function editarVerbasSonova(){
   });
 }
 
+/* ---------- Filtro em massa de matrículas (lista colada, separada por vírgula) ---------- */
+// Comparação: maiúsculas + trim; se for só dígitos, ignora zeros à esquerda (0123 = 123).
+const chaveMatricula = v => {
+  const s = String(v ?? '').trim().toUpperCase();
+  return /^\d+$/.test(s) ? (s.replace(/^0+/, '') || '0') : s;
+};
+function separarMatriculas(texto){
+  const vistos = new Set(), lista = [];
+  for(const parte of String(texto ?? '').split(/[,;\s]+/)){
+    const v = parte.trim();
+    if(!v) continue;
+    const k = chaveMatricula(v);
+    if(vistos.has(k)) continue;
+    vistos.add(k); lista.push(v);
+  }
+  return lista;
+}
+function blocoListaMassa(titulo, id, itens){
+  if(!itens.length) return '';
+  return `<p style="margin:8px 0 2px"><b>${esc(titulo)}</b> (${itens.length.toLocaleString('pt-BR')})
+    <button type="button" class="b-aux" data-copiar-massa="${id}" style="margin-left:6px">Copiar</button></p>
+    <textarea class="massa-lista" id="${id}" readonly spellcheck="false">${esc(itens.join(', '))}</textarea>`;
+}
+function abrirFiltroMassa(){
+  const CAMPO = 'Matrícula2';
+  if(!D || !D.dicts[CAMPO]){ alert('Carregue uma base antes de usar o filtro em massa.'); return; }
+  const atual = S.filtros[CAMPO];
+  abrirModal('Filtro em massa de matrículas', `<form id="formMassa">
+    <label for="listaMassa"><b>Matrículas separadas por vírgula</b></label>
+    <textarea id="listaMassa" spellcheck="false" aria-describedby="massaInfo" placeholder="Ex.: 1023, 1045, 2210"></textarea>
+    <p id="massaInfo" style="font-size:11px;color:var(--txt2);margin:2px 0 6px">Também aceita ponto e vírgula, espaço ou uma matrícula por linha (coluna colada do Excel). Repetidas são consideradas uma vez. Zeros à esquerda são ignorados na comparação (0123 = 123).</p>
+    <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="massaSomar" ${atual ? '' : 'disabled'}> Somar ao filtro de matrículas atual (${atual ? atual.size.toLocaleString('pt-BR') : 0} ${atual && atual.size === 1 ? 'item' : 'itens'})</label>
+    <p id="massaErro" role="alert"></p>
+    <div class="barra">
+      <button type="submit" class="b-pri">Aplicar filtro</button>
+      <button type="button" class="b-aux" id="massaRemover" ${atual ? '' : 'disabled'}>Remover filtro de matrículas</button>
+    </div></form>`);
+  const campo = $('listaMassa');
+  campo.focus();
+  campo.addEventListener('input', () => { campo.removeAttribute('aria-invalid'); $('massaErro').textContent = ''; });
+  $('massaRemover').addEventListener('click', () => {
+    $('mbg').style.display = 'none';
+    setFiltro(CAMPO, null);   // remove também o Nome2 sincronizado
+    $('btnMassaMat').focus({preventScroll:true});
+  });
+  $('formMassa').addEventListener('submit', e => {
+    e.preventDefault();
+    const lista = separarMatriculas(campo.value);
+    const erro = msg => { campo.setAttribute('aria-invalid', 'true'); $('massaErro').textContent = msg; campo.focus(); };
+    if(!lista.length){ erro('Informe pelo menos uma matrícula. Use vírgulas para separar.'); return; }
+    // índice: chave normalizada -> valores reais do dicionário (pode haver 0123 e 123 na base)
+    const dict = D.dicts[CAMPO], indice = new Map();
+    for(const v of dict){
+      if(!v) continue;
+      const k = chaveMatricula(v), arr = indice.get(k);
+      if(arr) arr.push(v); else indice.set(k, [v]);
+    }
+    const somar = $('massaSomar').checked && S.filtros[CAMPO];
+    const sel = new Set(somar ? S.filtros[CAMPO] : []);
+    const localizadas = [], naoLocalizadas = [], mapa = new Map();
+    for(const m of lista){
+      const achou = indice.get(chaveMatricula(m));
+      if(achou){ localizadas.push(m); mapa.set(m, achou); achou.forEach(v => sel.add(v)); }
+      else naoLocalizadas.push(m);
+    }
+    if(!localizadas.length){ erro(`Nenhuma das ${lista.length.toLocaleString('pt-BR')} matrículas informadas foi localizada na base.`); return; }
+    $('mbg').style.display = 'none';
+    setFiltro(CAMPO, sel);   // sincroniza Nome2 e chama aplicar()
+    // matrículas que existem na base mas não têm linha com os demais filtros (Processo, Clas.1, Verbas Sonova etc.)
+    const cc = D.codes[CAMPO], naVisao = new Set();
+    for(let i = 0; i < D.n; i++) if(MASK[i]) naVisao.add(dict[cc[i]]);
+    const semLinha = localizadas.filter(m => !mapa.get(m).some(v => naVisao.has(v)));
+    const totalFiltro = S.filtros[CAMPO] ? S.filtros[CAMPO].size : 0;
+    if(!naoLocalizadas.length && !semLinha.length){ $('btnMassaMat').focus({preventScroll:true}); return; }
+    abrirModal('Resultado do filtro em massa', `<table class="qtab">
+      <tr><th>Indicador</th><th>Qtde</th></tr>
+      <tr><td>Matrículas informadas (únicas)</td><td class="n">${lista.length.toLocaleString('pt-BR')}</td></tr>
+      <tr><td>Localizadas na base</td><td class="n">${localizadas.length.toLocaleString('pt-BR')}</td></tr>
+      <tr><td>Não localizadas na base</td><td class="n">${naoLocalizadas.length.toLocaleString('pt-BR')}</td></tr>
+      <tr><td>Localizadas, mas sem linha na visão atual</td><td class="n">${semLinha.length.toLocaleString('pt-BR')}</td></tr>
+      <tr><td>Itens no filtro Matrícula2 aplicado</td><td class="n">${totalFiltro.toLocaleString('pt-BR')}</td></tr>
+    </table>
+    <p style="font-size:11px;color:var(--txt2)">“Sem linha na visão atual” indica matrícula existente na base, mas excluída pelos demais filtros ativos (ex.: Processo, Clas.1, Situação, Verbas Sonova).</p>
+    ${blocoListaMassa('Não localizadas na base', 'massaNaoLoc', naoLocalizadas)}
+    ${blocoListaMassa('Sem linha na visão atual', 'massaSemLinha', semLinha)}`);
+  });
+}
+function copiarMassa(id, botao){
+  const area = $(id); if(!area) return;
+  const ok = () => { const t = botao.textContent; botao.textContent = 'Copiado ✓'; setTimeout(() => botao.textContent = t, 1200); };
+  if(navigator.clipboard?.writeText) navigator.clipboard.writeText(area.value).then(ok, () => { area.select(); document.execCommand('copy'); ok(); });
+  else { area.select(); document.execCommand('copy'); ok(); }
+}
 /* ---------- Popup de filtro (busca, (Tudo), vários itens, (vazio)) ---------- */
 let POP = null;
 function abrirFiltro(campo, anc){
@@ -1727,7 +1827,9 @@ function ligarEventos(){
 
   $('filtros').addEventListener('click', e => { const b = e.target.closest('[data-filtro]'); if(b) abrirFiltro(b.dataset.filtro, b); });
   $('btnLimpar').addEventListener('click', () => { S.filtros = {}; S.soVerify = false; S.sonova = false; aplicar(); });
-  $('btnEditarSonova').addEventListener('click', editarVerbasSonova);
+    $('btnEditarSonova').addEventListener('click', editarVerbasSonova);
+    $('btnMassaMat').addEventListener('click', abrirFiltroMassa);
+    $('mCorpo').addEventListener('click', e => { const b = e.target.closest('[data-copiar-massa]'); if(b) copiarMassa(b.dataset.copiarMassa, b); });
   $('btnSonova').addEventListener('click', () => { S.sonova = !S.sonova; aplicar(); });
   $('btnExpandir').addEventListener('click', () => { S.abertos = {}; S.prof = S.campos.length; aplicar(); });
   $('btnRecolher').addEventListener('click', () => { S.abertos = {}; S.prof = profDescricao(); aplicar(); });
