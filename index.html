@@ -100,6 +100,12 @@ table.pv tbody tr.divisor-clas td{box-shadow:inset 0 3px 0 var(--azulEsc)}
   table.pv tbody tr.divisor-clas td{box-shadow:none;border-top:3px solid var(--azulEsc)}
 }
 table.pv td.verify{background:var(--verify)}
+table.pv thead tr.h1 th.an-h{background:#E8F3FA;color:#003C64;border-bottom:2px solid #6EB4DC}
+table.pv thead tr.h1 th.an-h .ord span{color:#0083CA}
+table.pv .ult-mes{border-left:3px solid var(--azulEsc)}
+table.pv .ult-mes-fim{border-right:3px solid var(--azulEsc)}
+.tt td.ult-mes,.tt th.ult-mes{border-left:3px solid var(--azulEsc)}
+.tt td.verify{background:var(--verify);font-weight:700}
 table.pv td.neg{color:#C00000}
 table.pv tbody tr:hover td{background-color:#F7F7F7}
 table.pv tbody tr:hover td.verify{background-color:#FFF7AA}
@@ -216,9 +222,10 @@ th.drag-sobre{box-shadow:inset 3px 0 0 var(--azul)}
 
 <div class="layout">
 <main class="principal">
-  <input type="file" id="arquivo" accept=".xlsx,.xlsb,.xlsm,.xls,.csv,.txt" class="oculto">
+  <input type="file" id="arquivo" accept=".xlsx,.xlsb,.xlsm,.xls,.csv,.txt" class="oculto" multiple>
   <div class="drop" id="drop">
-    <b>Arraste aqui a base de verbas</b> (.xlsx, .xlsb ou .csv com “;”) ou clique em <b>Importar base</b>.<br>
+    <b>Arraste aqui as DUAS bases juntas</b>: <b>Código de Folha por Período</b> + <b>SRA (Relação de Ativos/Demissão)</b> (.xlsx, .xlsb ou .csv com “;”) ou clique em <b>Importar base</b> e selecione os dois arquivos.<br>
+  Os campos ID Sonova, CPFTxt, Salário, Função, Situação, Matrícula2, Nome2, Clas.1, Conf, Filtro, Total, Cessão e Expense são montados automaticamente.<br>
     Aba esperada: “Relatório Valores Código de Fol”.
     <div class="prog" id="prog"><div></div></div>
     <div class="prog-txt" id="progTxt"></div>
@@ -310,7 +317,45 @@ var WB = null, NOME_ARQ = '';
 // Campos de texto codificados por dicionário (CPF/Matrícula/Código sempre texto)
 var CAMPOS_TXT = ['Empresa','Matrícula','Nome','CPF','Data Admissão','Data Rescisão','Estabelecimento','C.R.',
   'Código do Centro de Custo Contabilidade','Código','Descrição','Clas.-','Processo','ID Sonova','CPFTxt','Função',
-  'Situação','Matrícula2','Nome2','Clas.1','Conf','Filtro','Conta','Cessão','Expense'];
+  'Situação','Matrícula2','Nome2','Clas.1','Conf','Filtro','Conta','Cessão','Expense',
+'UF','Sindicato','Chefia','Vínculo','Grupo SRA','Centro Resultado'];
+var SRA = null; // base SRA (Relação de Ativos/Demitidos) indexada por Empresa|Matrícula
+function semZero(v){ var t=String(v==null?'':v).trim(); return /^\d+$/.test(t) ? (t.replace(/^0+/,'')||'0') : t.toUpperCase(); }
+function ehSRA(h){ return h.some(function(x){ return norm(x)===norm('Situação do Empregado'); }); }
+function montarSRA(L, nome){
+var H=L[0].map(function(h){return norm(h);});
+function c(n){ return H.indexOf(norm(n)); }
+var ix={emp:c('Empresa - Código'),mat:c('Matrícula'),cpf:c('CPF'),nome:c('Nome'),fun:c('Função - Nome'),sit:c('Situação do Empregado'),
+  id:c('ID SONOVA'),vin:c('Vínculo Empregatício - Nome'),sal:c('Salário'),est:c('Código Estab'),nc:c('Nome Comercial'),
+  uf:c('UF Municipio Estabelecimento'),sind:c('Sindicato - Razão Social'),chef:c('Chefia Imediata - Nome'),fil:c('Filtro'),
+  cr:c('Centro de Resultado - Nome'),dem:c('Data de Desligamento')};
+if(ix.emp<0||ix.mat<0) throw new Error('Base SRA sem “Empresa - Código” ou “Matrícula”.');
+var mapa=new Map(), cessao=new Map(), i, r, g=function(r,k){ var v=ix[k]>=0?r[ix[k]]:''; return v==null?'':String(v).trim(); };
+for(i=1;i<L.length;i++){
+  r=L[i]; if(!r||!r.length) continue;
+  var sit=g(r,'sit'), cpf=g(r,'cpf').replace(/\D/g,''); if(cpf) cpf=cpf.padStart(11,'0');
+  var m=sit.match(/^Cess[aã]o\s*-\s*(\d{2}\/\d{2}\/\d{4})/i);
+  if(m && cpf){ var a=cessao.get(cpf), k=m[1].split('/').reverse().join(''); if(!a||k>a.k) cessao.set(cpf,{d:m[1],k:k}); }
+  var est=g(r,'est'), ncm=g(r,'nc');
+  mapa.set(semZero(g(r,'emp'))+'|'+semZero(g(r,'mat')), {
+    'ID Sonova':g(r,'id'),'CPFTxt':cpf,'Função':g(r,'fun'),'Situação':sit.split(' - ')[0].toUpperCase(),
+    'Conf':g(r,'vin'),'Vínculo':g(r,'vin'),'Expense':(est&&ncm)?est+' - '+ncm:ncm,'UF':g(r,'uf'),'Sindicato':g(r,'sind'),
+    'Chefia':g(r,'chef'),'Grupo SRA':g(r,'fil'),'Centro Resultado':g(r,'cr'),'_cpf':cpf,'_sal':g(r,'sal')});
+}
+mapa.forEach(function(o){ var c=o._cpf && cessao.get(o._cpf); o['Cessão']=c?c.d:''; });
+SRA={mapa:mapa, nome:nome, n:mapa.size};
+}
+function lerLinhasArquivo(buf, nome){
+if(/\.(csv|txt)$/i.test(nome)){
+  var bytes=new Uint8Array(buf), txt=new TextDecoder('utf-8').decode(bytes);
+  if(txt.indexOf('\uFFFD')>=0) txt=new TextDecoder('windows-1252').decode(bytes);
+  if(txt.charCodeAt(0)===0xFEFF) txt=txt.slice(1);
+  return {linhas:parseCSV(txt)};
+}
+if(typeof XLSX==='undefined') importScripts(CDN);
+var wb=XLSX.read(new Uint8Array(buf),{type:'array',dense:true,cellFormula:false,cellHTML:false,cellText:false,cellStyles:false});
+return {wb:wb};
+}
 var DATAS = {'Data Admissão':1,'Data Rescisão':1};
 var NA = {'#N/D':1,'#N/A':1,'-':1,'#REF!':1,'#VALOR!':1,'#VALUE!':1,'#NOME?':1,'#NAME?':1};
 var MESES = {JAN:1,FEV:2,FEB:2,MAR:3,ABR:4,APR:4,MAI:5,MAY:5,JUN:6,JUL:7,AGO:8,AUG:8,SET:9,SEP:9,OUT:10,OCT:10,NOV:11,DEZ:12,DEC:12};
@@ -367,6 +412,25 @@ function parseCSV(txt){ // CSV ";" com aspas
 }
 
 function processar(msg, post){
+  if(msg.tipo==='lote'){ // várias bases de uma vez: SRA + Código de Folha por Período
+    var fol=null, k;
+    for(k=0;k<msg.itens.length;k++){
+      var it=msg.itens[k], o=lerLinhasArquivo(it.buf, it.nome), L0;
+      if(o.linhas) L0=o.linhas;
+      else { var s0=o.wb.Sheets[o.wb.SheetNames[0]]; L0=XLSX.utils.sheet_to_json(s0,{header:1,raw:true,defval:null,blankrows:false}); }
+      if(L0.length && ehSRA((L0[0]||[]).map(function(x){return x==null?'':String(x);}))){
+        post({tipo:'prog',p:20,t:'Base SRA identificada: '+it.nome}); montarSRA(L0, it.nome); post({tipo:'sra',nome:it.nome,n:SRA.n});
+      } else fol={it:it,o:o,L:L0};
+    }
+    if(!fol){ post({tipo:'soSRA'}); return; }
+    NOME_ARQ=fol.it.nome;
+    if(fol.o.linhas) return montar(fol.o.linhas,'CSV',post);
+    WB=fol.o.wb; var aba=null,i;
+    for(i=0;i<WB.SheetNames.length;i++) if(norm(WB.SheetNames[i])===norm(ABA_PADRAO)) aba=WB.SheetNames[i];
+    if(!aba && WB.SheetNames.length===1) aba=WB.SheetNames[0];
+    if(!aba){ post({tipo:'abas',lista:WB.SheetNames}); return; }
+    return lerAba(aba,post);
+  }
   if(msg.tipo==='ler'){
     NOME_ARQ = msg.nome || '';
     post({tipo:'prog', p:5, t:'Lendo arquivo…'});
@@ -404,6 +468,7 @@ function montar(L, aba, post){
   var hn = H.map(norm);
   function col(nome){ var k=H.indexOf(nome); if(k<0) k=hn.indexOf(norm(nome)); return k; }
   CAMPOS_TXT.concat(['Salário','Total']).forEach(function(c){ ix[c]=col(c); });
+  if(ix['Clas.-']<0) ix['Clas.-']=col('Clas.'); // relatório ADP traz “Clas.”
   var faltam = ['Empresa','Matrícula','Nome','Código','Descrição','Processo'].filter(function(c){return ix[c]<0;});
   if(faltam.length) throw new Error('Colunas obrigatórias ausentes: '+faltam.join(', '));
 
@@ -429,7 +494,7 @@ function montar(L, aba, post){
   for(j=0;j<nc;j++){ val.push(new Float64Array(N)); hora.push(new Float64Array(N)); }
   var total = new Float64Array(N), salario = new Float64Array(N);
   var q = {lidas:0, vazias:0, descartadas:0, na:{}, cpfInv:new Set(), matNomes:new Map(), rescAnt:new Set(),
-           derivados:{'Clas.1':0,'Filtro':0,'Total':0,'Expense':0,'Nome2':0,'Matrícula2':0}};
+           derivados:{'Clas.1':0,'Filtro':0,'Total':0,'Expense':0,'Nome2':0,'Matrícula2':0,'CPFTxt':0,'Via SRA':0}, sraSem:new Set()};
   var n = 0, r, i, rec = {}, v, s;
   function cod(c, s){ var m=maps[c], k=m.get(s); if(k===undefined){ k=dicts[c].length; dicts[c].push(s); m.set(s,k);} codes[c][n]=k; }
 
@@ -452,6 +517,12 @@ function montar(L, aba, post){
       if(s && (c==='CPF' || c==='CPFTxt')){ var dg=s.replace(/\D/g,''); if(dg && dg.length<=11) s=dg.padStart(11,'0'); }
       rec[c] = s;
     }
+    // enriquecimento pela base SRA (preenche só campos vazios)
+    var srec=null;
+    if(SRA){ srec=SRA.mapa.get(semZero(rec['Empresa'])+'|'+semZero(rec['Matrícula'])); if(!srec) q.sraSem.add(rec['Empresa']+' / '+rec['Matrícula']+' – '+rec['Nome']); }
+    if(srec){ q.derivados['Via SRA']++;
+      ['ID Sonova','CPFTxt','Função','Situação','Conf','Cessão','Expense','UF','Sindicato','Chefia','Vínculo','Grupo SRA','Centro Resultado'].forEach(function(f){ if(!rec[f]) rec[f]=srec[f]||''; }); }
+    if(!rec['CPFTxt'] && rec['CPF']){ rec['CPFTxt']=rec['CPF']; q.derivados['CPFTxt']++; }
     // valores por competência (vazio soma como 0)
     var soma = 0, somaUlt6 = 0, somaExc1 = 0;
     for(j=0;j<nc;j++){
@@ -470,7 +541,7 @@ function montar(L, aba, post){
     if(!rec['Expense']){ rec['Expense'] = rec['Empresa']; q.derivados['Expense']++; }
     if(!rec['Nome2']){ rec['Nome2'] = rec['Nome']; q.derivados['Nome2']++; }
     if(!rec['Matrícula2']){ rec['Matrícula2'] = rec['Matrícula']; q.derivados['Matrícula2']++; }
-    var sv = ix['Salário']>=0 ? num(r[ix['Salário']]) : NaN; salario[n] = sv;
+    var sv = ix['Salário']>=0 ? num(r[ix['Salário']]) : NaN; if(isNaN(sv) && srec) sv = num(srec._sal); salario[n] = sv;
     // qualidade
     if(rec['CPF'] && !cpfValido(rec['CPF'])) q.cpfInv.add(rec['CPF']);
     if(rec['Matrícula']){ var st=q.matNomes.get(rec['Matrícula']); if(!st){st=new Set();q.matNomes.set(rec['Matrícula'],st);} st.add(rec['Nome']); }
@@ -490,7 +561,8 @@ function montar(L, aba, post){
   var multi = []; q.matNomes.forEach(function(st,m){ if(st.size>1) multi.push(m+' → '+Array.from(st).join(' | ')); });
   var colsAus = CAMPOS_TXT.filter(function(c){return ix[c]<0;});
   var qual = {lidas:q.lidas, vazias:q.vazias, descartadas:q.descartadas, validas:n, na:q.na,
-    cpfInv:Array.from(q.cpfInv), matMulti:multi, rescAnt:Array.from(q.rescAnt), derivados:q.derivados, colsAus:colsAus};
+    cpfInv:Array.from(q.cpfInv), matMulti:multi, rescAnt:Array.from(q.rescAnt), derivados:q.derivados, colsAus:colsAus,
+    sra:SRA?{nome:SRA.nome,n:SRA.n,sem:Array.from(q.sraSem)}:null};
   post({tipo:'prog', p:98, t:'Finalizando…'});
   post({tipo:'ok', data:{arquivo:NOME_ARQ, aba:aba, n:n, comps:CP.map(function(c){return c.lab;}), temHora:CP.map(function(c){return c.h>=0;}), temValor:Array.from(temValor, Boolean),
     dicts:dicts, codes:codes, val:val, hora:hora, total:total, salario:salario, qual:qual, quando:new Date().toISOString()}}, tr);
@@ -510,10 +582,10 @@ if(typeof WorkerGlobalScope!=='undefined' && self instanceof WorkerGlobalScope){
 <script>
 'use strict';
 /* ---------- Constantes ---------- */
-const FILTROS_PAGINA = ['Cessão','Situação','Filtro','Expense','Matrícula2','Nome2','Estabelecimento','Função'];
+const FILTROS_PAGINA = ['Empresa','Processo','Clas.1','Código','Descrição','Cessão','Situação','Filtro','Conf','Expense','Matrícula2','Nome2','Estabelecimento','C.R.','Função','UF','Sindicato','Chefia','Grupo SRA','Data Admissão','Data Rescisão'];
 const CAMPOS_PADRAO = ['Processo','Clas.1','Conta','Código','Descrição','Empresa','Matrícula','Nome','Data Admissão','Data Rescisão'];
 const CAMPOS_DISP = ['Processo','Clas.1','Clas.-','Conta','Código','Descrição','Empresa','Matrícula','Nome','CPF','Data Admissão','Data Rescisão',
-  'Estabelecimento','C.R.','Código do Centro de Custo Contabilidade','Função','Situação','Conf','Cessão','Expense','Filtro','ID Sonova'];
+  'Estabelecimento','C.R.','Código do Centro de Custo Contabilidade','Função','Situação','Conf','Cessão','Expense','Filtro','ID Sonova','CPFTxt','UF','Sindicato','Chefia','Vínculo','Grupo SRA','Centro Resultado'];
 const ORDEM_PROC = ['MENSAL','RESCIS','FERIAS','RESCOM','ADIDET','DISLUC','ADIQUI','ADIPAR'];
 const CAMPOS_DATA = new Set(['Data Admissão','Data Rescisão','Cessão']);
 const FILTROS_PADRAO = {'Processo':['MENSAL'],'Clas.1':['1-PGTO','2-DESC']};
@@ -654,8 +726,26 @@ function tratarMsg(m){
     $('selAba').innerHTML = m.lista.map(a => `<option>${esc(a)}</option>`).join('');
     $('seletorAba').classList.remove('oculto');
   }
-  else if(m.tipo === 'ok'){ $('seletorAba').classList.add('oculto'); progresso(100, 'Base carregada.'); carregarBase(m.data, true); }
+  else if(m.tipo === 'sra'){ progresso(25, `SRA carregada: ${m.nome} (${m.n.toLocaleString('pt-BR')} vínculos).`); }
+  else if(m.tipo === 'soSRA'){
+    if(ULTIMA_FOL){ progresso(30, 'SRA carregada. Reprocessando a última base de verbas…'); const it = {nome:ULTIMA_FOL.nome, buf:ULTIMA_FOL.buf.slice(0)}; enviar({tipo:'lote', itens:[it]}, [it.buf]); }
+    else progresso(30, 'SRA carregada. Agora importe o relatório Código de Folha por Período.');
+  }
+  else if(m.tipo === 'ok'){
+    const fol = (PENDENTE_LOTE || []).find(it => it.nome === m.data.arquivo); if(fol) ULTIMA_FOL = fol; $('seletorAba').classList.add('oculto'); progresso(100, 'Base carregada.'); carregarBase(m.data, true); }
 }
+let ULTIMA_FOL = null; // guarda a última base de verbas para reprocessar se a SRA vier depois
+function lerArquivos(lista){
+  const fs = Array.from(lista || []).filter(f => /\.(xlsx|xlsb|xlsm|xls|csv|txt)$/i.test(f.name));
+  if(!fs.length){ alert('Formato não suportado. Use .xlsx, .xlsb ou .csv.'); return; }
+  progresso(2, 'Abrindo ' + fs.map(f => f.name).join(' + ') + '…');
+  Promise.all(fs.map(f => f.arrayBuffer().then(buf => ({nome:f.name, buf})))).then(itens => {
+    const copias = itens.map(it => ({nome:it.nome, buf:it.buf.slice(0)}));
+    PENDENTE_LOTE = copias;
+    enviar({tipo:'lote', itens}, itens.map(it => it.buf));
+  }).catch(() => falha('não foi possível ler o(s) arquivo(s)'));
+}
+let PENDENTE_LOTE = null;
 function lerArquivo(f){
   if(!f) return;
   if(!/\.(xlsx|xlsb|xlsm|xls|csv|txt)$/i.test(f.name)){ alert('Formato não suportado. Use .xlsx, .xlsb ou .csv.'); return; }
@@ -918,9 +1008,10 @@ let COLS = [];  // definição das colunas visíveis
 function definirColunas(){
   COLS = []; let left = 0;
   S.campos.forEach((f, l) => { const w = (LARG[f] || 120) + (l === 0 ? 18 : 0); COLS.push({t:'campo', f, l, w, left}); left += w; });
-  for(const c of compIdx()){
-    if(S.hora) COLS.push({t:'hora', c, w:90});
-    COLS.push({t:'valor', c, w:105});
+  const ciCols = compIdx(), ultC = ciCols.at(-1);
+  for(const c of ciCols){
+    if(S.hora) COLS.push({t:'hora', c, w:90, ult:c === ultC});
+    COLS.push({t:'valor', c, w:105, ult:c === ultC && !S.hora, ultFim:c === ultC});
   }
   if(!S.analiseOculta.has('total')) COLS.push({t:'total', w:126});
   for(const [k, nome, w] of [['cod','Código',76],['atual','Atual',105],['perc','Perc%',84],['desvio','Desvio %',96],['vlr','Vlr',95],['or','Or',95],['type','Type',125]]){
@@ -945,7 +1036,7 @@ function renderCabecalho(){
       h1 += `<th${aria} class="fx" style="left:${c.left}px" draggable="true" data-campo="${esc(c.f)}"><div class="hf">${botao}<span class="ico"><button type="button" class="${on}" data-funil="${esc(c.f)}" title="Filtrar ${esc(c.f)}">⏷</button><button type="button" data-rem="${esc(c.f)}" title="Remover da hierarquia">✕</button></span></div></th>`;
       continue;
     }
-    const classe = c.t === 'total' ? 'n total-rachurado' : ['cod','or','type'].includes(c.k) ? '' : 'n';
+    const classe = (c.t === 'an' ? 'an-h ' : '') + (c.t === 'total' ? 'n total-rachurado' : ['cod','or','type'].includes(c.k) ? '' : 'n') + (c.ult ? ' ult-mes' : '') + (c.ultFim ? ' ult-mes-fim' : '');
     const ocultavel = c.t === 'total' ? 'total' : ['cod','atual'].includes(c.k) ? c.k : '';
     const nome = c.k === 'cod' ? 'Código da análise' : legendaColuna(c);
     const x = ocultavel ? `<span class="ico"><button type="button" data-ocultar-analise="${ocultavel}" title="Ocultar ${nome}" aria-label="Ocultar ${nome}">✕</button></span>` : '';
@@ -956,7 +1047,8 @@ function renderCabecalho(){
     let s = `<tr class="${cls}"><th class="fx" style="left:0" colspan="${nCampos}">${nome}</th>`;
     for(const c of COLS){
       if(c.t === 'campo') continue;
-      if(c.t === 'valor') s += `<th class="n">${fmtAcc(arr[c.c])}</th>`;
+      if(c.t === 'valor') s += `<th class="n${c.ult ? ' ult-mes' : ''}${c.ultFim ? ' ult-mes-fim' : ''}">${fmtAcc(arr[c.c])}</th>`;
+      else if(c.t === 'hora') s += `<th class="${c.ult ? 'ult-mes' : ''}"></th>`;
       else s += c.t === 'total' ? '<th class="total-rachurado"></th>' : '<th></th>';
     }
     return s + '</tr>';
@@ -1000,8 +1092,8 @@ function htmlLinha(r, i){
       const selecao = l === 0 && selecionavel && !modoImpressao
         ? `<input type="checkbox" class="sel-linha" aria-label="Selecionar linha" ${marcada ? 'checked' : ''}>` : '';
       s += `<td class="fx${n}" style="left:${c.left}px">${selecao}${txt}</td>`;
-    } else if(c.t === 'hora') s += `<td class="n">${fmtN(r.node.s[D.comps.length + c.c])}</td>`;
-    else if(c.t === 'valor') s += `<td class="n">${fmtN(r.node.s[c.c])}</td>`;
+    } else if(c.t === 'hora') s += `<td class="n${c.ult ? ' ult-mes' : ''}">${fmtN(r.node.s[D.comps.length + c.c])}</td>`;
+    else if(c.t === 'valor') s += `<td class="n${c.ult ? ' ult-mes' : ''}${c.ultFim ? ' ult-mes-fim' : ''}">${fmtN(r.node.s[c.c])}</td>`;
     else if(c.t === 'total') s += `<td class="n total-rachurado">${fmtN(r.node.s[2 * D.comps.length])}</td>`;
     else {
       const a = r.an;
@@ -1080,7 +1172,7 @@ function renderSubtotalSelecao(removidas = 0){
   const celulas = valoresSelecao().slice(nCampos).map((v, i) => {
     const c = COLS[nCampos + i];
     const cls = c.t === 'total' ? 'n total-rachurado' : c.k === 'vlr' && v < 0 ? 'n neg' : 'n';
-    return `<td class="${cls}">${v === null ? '' : fmtN(v)}</td>`;
+    return `<td class="${cls}${c.ult ? ' ult-mes' : ''}${c.ultFim ? ' ult-mes-fim' : ''}">${v === null ? '' : fmtN(v)}</td>`;
   }).join('');
   $('tf').innerHTML = `<tr class="sub-selecao"><td class="fx" style="left:0" colspan="${nCampos}">${rotuloSubtotalSelecao()}</td>${celulas}</tr>`;
 }
@@ -1377,6 +1469,8 @@ function montarQualidade(){
     <tr><td>Matrículas com mais de um nome</td><td data-ord-valor="${q.matMulti.length}">${lista(q.matMulti, 300)}</td></tr>
     <tr><td>Rescisão anterior à admissão</td><td data-ord-valor="${q.rescAnt.length}">${lista(q.rescAnt, 300)}</td></tr>
     <tr><td>Campos derivados recalculados (vinham vazios)</td><td>${der}</td></tr>
+    <tr><td>Base SRA vinculada</td><td>${q.sra ? esc(q.sra.nome) + ' · ' + q.sra.n.toLocaleString('pt-BR') + ' vínculos' : 'não carregada'}</td></tr>
+    ${q.sra ? `<tr><td>Linhas sem cadastro na SRA (Empresa/Matrícula)</td><td data-ord-valor="${q.sra.sem.length}">${lista(q.sra.sem, 300)}</td></tr>` : ''}
     ${q.colsAus.length ? `<tr><td>Colunas ausentes na origem</td><td>${esc(q.colsAus.join(', '))}</td></tr>` : ''}
   </table><b style="font-size:12px">#N/D / #N/A / “-” por coluna (tratados como vazio)</b><table class="qtab"><tr><th>Coluna</th><th>Qtde</th></tr>${na}</table>`;
   ativarOrdemAux($('qualidade'));
@@ -1422,18 +1516,30 @@ function detalhe(r){
   for(let i = 0; i < D.n; i++){
     if(MASK[i] && conds.every(([cc, k]) => cc[i] === k)) indices.push(i);
   }
-  const colunas = ['Matrícula','Nome','Processo','Clas.1','Código','Descrição'].map(f => ({nome:f, ler:i => D.dicts[f][D.codes[f][i]]}));
-  for(const c of compIdx()){
+  const colunas = ['Matrícula','Nome','Função','Situação','Expense','Processo','Clas.1','Código','Descrição'].filter(f => D.dicts[f]).map(f => ({nome:f, ler:i => D.dicts[f][D.codes[f][i]]}));
+  const ciD = compIdx(), ultD = ciD.at(-1);
+  for(const c of ciD){
     if(S.hora) colunas.push({nome:D.comps[c]+' - Hora', num:true, ler:i => D.hora[c][i]});
-    colunas.push({nome:D.comps[c]+' - Valor', num:true, ler:i => D.val[c][i]});
+    colunas.push({nome:D.comps[c]+' - Valor', num:true, ult:c === ultD, ler:i => D.val[c][i]});
   }
   if(!S.analiseOculta.has('total')) colunas.push({nome:'Total', num:true, ler:i => D.total[i]});
+  // Mesma conferência da tabela, registro a registro
+  const ctx = contextoAnalise(ciD), nc = D.comps.length, cache = new Map();
+  const an = i => { let a = cache.get(i); if(!a){ const v = new Float64Array(2 * nc + 1); for(let c = 0; c < nc; c++){ v[c] = D.val[c][i]; v[nc + c] = D.hora[c][i]; } v[2 * nc] = D.total[i]; a = analisar(v, ctx); cache.set(i, a); } return a; };
+  const pct = x => typeof x === 'number' ? arred(x * 100, 2) : (x ?? '');
+  colunas.push({nome:'Perc%', ler:i => pct(an(i).perc), fmt:v => typeof v === 'number' ? fmtN(v) + '%' : esc(v)});
+  if(!S.excel) colunas.push({nome:'Desvio %', ler:i => pct(an(i).desvio), fmt:v => typeof v === 'number' ? fmtN(v) + '%' : esc(v)});
+  colunas.push({nome:'Vlr', num:true, ler:i => an(i).vlr ?? 0});
+  colunas.push({nome:'Or', ler:i => an(i).or});
+  colunas.push({nome:'Type', tipo:true, ler:i => an(i).type, tit:i => an(i).detalhe});
   DET = {indices, colunas, pagina:0, ordem:-1, dir:1, selecionados:new Set()};
   if(colunas.every(c => S.detOcultas.has(c.nome))){
     S.detOcultas.delete(colunas[0].nome);
     persistir();
   }
-  abrirModal('Detalhe da linha', `<p>${esc(r.an.detalhe || '')}</p>
+  const nVer = indices.filter(i => an(i).type === 'Verify').length;
+  abrirModal('Detalhe da linha · conferência por registro', `<p>${esc(r.an.detalhe || '')}</p>
+    <p style="font-size:12px"><b>${indices.length.toLocaleString('pt-BR')}</b> registros · <b style="color:#7D0041">${nVer.toLocaleString('pt-BR')} Verify</b> · Perc%/Vlr/Type calculados com o mesmo critério da tabela (${S.excel ? 'Modo Excel' : 'mediana + Z modificado'}). Clique em Type para ordenar os Verify.</p>
     <div id="detSoma" class="det-soma" aria-live="polite"></div>
     <div class="barra"><button type="button" class="b-pri" id="detExportar">Exportar Excel</button>
     <button type="button" class="b-aux" id="detLimpar">Limpar seleção</button>
@@ -1518,10 +1624,16 @@ function renderDetalhe(){
   $('detProxima').disabled = inicio + pagina.length >= total;
   const visiveis = colunasVisiveisDetalhe();
   atualizarColunasDetalhe(visiveis);
-  const cab = visiveis.map(({c, k}) => `<th scope="col"${ariaOrdem(DET.ordem === k, DET.dir)}>${botaoOrdem(c.nome, 'data-ord-det', k, DET.ordem === k, DET.dir)}</th>`).join('');
+  const cab = visiveis.map(({c, k}) => `<th scope="col"${c.ult ? ' class="ult-mes"' : ''}${ariaOrdem(DET.ordem === k, DET.dir)}>${botaoOrdem(c.nome, 'data-ord-det', k, DET.ordem === k, DET.dir)}</th>`).join('');
   const linhas = pagina.map(i => {
     const marcada = DET.selecionados.has(i);
-    const celulas = visiveis.map(({c}) => c.num ? `<td class="n">${fmtN(c.ler(i))}</td>` : `<td>${esc(c.ler(i))}</td>`).join('');
+    const celulas = visiveis.map(({c}) => {
+      const u = c.ult ? ' ult-mes' : '';
+      if(c.num) return `<td class="n${u}${c.nome === 'Vlr' && c.ler(i) < 0 ? ' neg' : ''}">${fmtN(c.ler(i))}</td>`;
+      if(c.fmt) return `<td class="n">${c.fmt(c.ler(i))}</td>`;
+      if(c.tipo){ const t = c.ler(i); return `<td class="${t === 'Verify' ? 'verify' : ''}" title="${esc(c.tit(i))}">${esc(t)}</td>`; }
+      return `<td>${esc(c.ler(i))}</td>`;
+    }).join('');
     return `<tr data-det-id="${i}" class="${marcada ? 'selecionada' : ''}"><td><input type="checkbox" aria-label="Selecionar registro" ${marcada ? 'checked' : ''}></td>${celulas}</tr>`;
   }).join('');
   $('detTabela').innerHTML = `<thead><tr><th><input type="checkbox" id="detMarcarPagina" aria-label="Selecionar todos os registros desta página" ${pagina.length ? '' : 'disabled'}></th>${cab}</tr></thead><tbody>${linhas}</tbody>`;
@@ -1809,10 +1921,10 @@ function ligarEventos(){
   $('btnOrdemHierarquia').addEventListener('click', () => { S.ordem = null; aplicar(); });
   eventosDetalhe();
   $('drop').addEventListener('click', e => { if(e.target === $('drop') || e.target.tagName === 'B') $('arquivo').click(); });
-  $('arquivo').addEventListener('change', e => { lerArquivo(e.target.files[0]); e.target.value = ''; });
+  $('arquivo').addEventListener('change', e => { lerArquivos(e.target.files); e.target.value = ''; });
   ['dragenter','dragover'].forEach(ev => document.addEventListener(ev, e => { if(e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')){ e.preventDefault(); $('drop').classList.add('over'); } }));
   document.addEventListener('dragleave', e => { if(e.target === $('drop')) $('drop').classList.remove('over'); });
-  document.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); $('drop').classList.remove('over'); lerArquivo(e.dataTransfer.files[0]); } });
+  document.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); $('drop').classList.remove('over'); lerArquivos(e.dataTransfer.files); } });
   $('btnAba').addEventListener('click', () => enviar({tipo:'aba', aba:$('selAba').value}));
   $('btnEsquecer').addEventListener('click', async () => { if(!confirm('Apagar a base salva neste navegador?')) return; await apagarIDB(); location.hash = ''; location.reload(); });
   $('btnXlsx').addEventListener('click', exportarXlsx);
